@@ -98,4 +98,15 @@ class CommandParserTest {
         InvalidCommandException examine = assertThrows(InvalidCommandException.class, () -> parser.parse("examine the"));
         assertEquals("Examine what?", examine.getMessage());
     }
+
+    @Test
+    void takeWithoutANounAsksWhat() {
+        InvalidCommandException take = assertThrows(InvalidCommandException.class, () -> parser.parse("take"));
+        assertEquals("Take what?", take.getMessage());
+    }
+
+    @Test
+    void useKeepsTheWholeRestAsTheNoun() throws InvalidCommandException {
+        assertEquals(new Command(Verb.USE, "key on door"), parser.parse("use the key on door"));
+    }
 }
