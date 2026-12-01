@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
 import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import drownedarchive.character.SeaCreature;
+import drownedarchive.item.Key;
 
 class RuinTest {
 
@@ -155,5 +159,144 @@ class RuinTest {
     @Test
     void rejectsMissingName() {
         assertThrows(IllegalArgumentException.class, () -> new Ruin(" ", 1, 1));
+    }
+
+    private static Key shellKey() {
+        return new Key(new NameSet("shell key", "key"), "A key.", "shell");
+    }
+
+    @Test
+    void addedItemIsListedInTheChamber() {
+        Key key = shellKey();
+        gate.addItem(key);
+        assertEquals(Arrays.asList(key), gate.items());
+    }
+
+    @Test
+    void takenItemLeavesTheChamber() {
+        Key key = shellKey();
+        gate.addItem(key);
+        assertEquals(Optional.of(key), gate.takeItem("KEY"));
+        assertTrue(gate.items().isEmpty());
+    }
+
+    @Test
+    void takingAMissingItemIsEmpty() {
+        assertFalse(gate.takeItem("key").isPresent());
+    }
+
+    @Test
+    void findItemLeavesItInTheChamber() {
+        gate.addItem(shellKey());
+        assertTrue(gate.findItem("shell key").isPresent());
+        assertEquals(1, gate.items().size());
+    }
+
+    @Test
+    void itemNameClashingWithAFeatureThrows() {
+        gate.addFeature("key", "A carved key shape.");
+        assertThrows(IllegalStateException.class, () -> gate.addItem(shellKey()));
+    }
+
+    @Test
+    void featureNameClashingWithAnItemThrows() {
+        gate.addItem(shellKey());
+        assertThrows(IllegalStateException.class, () -> gate.addFeature("lock", "A lock.", "key"));
+    }
+
+    @Test
+    void twoItemsWithTheSameNameThrow() {
+        gate.addItem(shellKey());
+        assertThrows(IllegalStateException.class, () -> gate.addItem(shellKey()));
+    }
+
+    @Test
+    void itemListCannotBeChangedByCaller() {
+        assertThrows(UnsupportedOperationException.class, () -> gate.items().clear());
+    }
+
+    private static SeaCreature eel() {
+        return new SeaCreature(new NameSet("corrupted eel", "eel"), "A black eel.", 6, 2);
+    }
+
+    @Test
+    void chamberStartsWithNoCreature() {
+        assertFalse(gate.creature().isPresent());
+    }
+
+    @Test
+    void creaturePlacedInAChamberCanBeFoundAndRemoved() {
+        SeaCreature eel = eel();
+        gate.setCreature(eel);
+        assertEquals(Optional.of(eel), gate.creature());
+        gate.removeCreature();
+        assertFalse(gate.creature().isPresent());
+    }
+
+    @Test
+    void secondCreatureInAChamberThrows() {
+        gate.setCreature(eel());
+        assertThrows(IllegalStateException.class,
+                () -> gate.setCreature(new SeaCreature(new NameSet("crab"), "A crab.", 3, 1)));
+    }
+
+    @Test
+    void creatureNameClashingWithAFeatureThrows() {
+        gate.addFeature("eel", "A carving of an eel.");
+        assertThrows(IllegalStateException.class, () -> gate.setCreature(eel()));
+    }
+
+    @Test
+    void sealedExitIsStillListedButSealed() {
+        gate.sealExit(Direction.EAST, "shell");
+        assertEquals(Arrays.asList(Direction.NORTH, Direction.EAST), gate.exits());
+        assertTrue(gate.isSealed(Direction.EAST));
+        assertFalse(gate.isSealed(Direction.NORTH));
+    }
+
+    @Test
+    void sealingAnExitIntoRockThrows() {
+        assertThrows(IllegalArgumentException.class, () -> hall.sealExit(Direction.EAST, "shell"));
+    }
+
+    @Test
+    void sealingTheSameExitTwiceThrows() {
+        gate.sealExit(Direction.EAST, "shell");
+        assertThrows(IllegalStateException.class, () -> gate.sealExit(Direction.EAST, "pearl"));
+    }
+
+    @Test
+    void sealingADoorAlreadySealedFromTheOtherSideThrows() {
+        yard.sealExit(Direction.WEST, "shell");
+        assertThrows(IllegalStateException.class, () -> gate.sealExit(Direction.EAST, "pearl"));
+        assertEquals(Optional.of(Direction.WEST), yard.unseal("shell"));
+    }
+
+    @Test
+    void unsealWithWrongIdLeavesItSealed() {
+        gate.sealExit(Direction.EAST, "shell");
+        assertFalse(gate.unseal("pearl").isPresent());
+        assertTrue(gate.isSealed(Direction.EAST));
+    }
+
+    @Test
+    void sealingAnExitSealsTheOtherSideToo() {
+        gate.sealExit(Direction.EAST, "shell");
+        assertTrue(yard.isSealed(Direction.WEST));
+    }
+
+    @Test
+    void unsealingFromEitherSideOpensBoth() {
+        gate.sealExit(Direction.EAST, "shell");
+        yard.unseal("shell");
+        assertFalse(gate.isSealed(Direction.EAST));
+        assertFalse(yard.isSealed(Direction.WEST));
+    }
+
+    @Test
+    void unsealWithRightIdOpensAndSaysWhichWay() {
+        gate.sealExit(Direction.EAST, "shell");
+        assertEquals(Optional.of(Direction.EAST), gate.unseal("shell"));
+        assertFalse(gate.isSealed(Direction.EAST));
     }
 }

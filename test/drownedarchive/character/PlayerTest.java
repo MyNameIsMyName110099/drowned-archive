@@ -1,10 +1,17 @@
 package drownedarchive.character;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
+import drownedarchive.item.Artifact;
+import drownedarchive.item.Key;
+import drownedarchive.item.Weapon;
+import drownedarchive.world.NameSet;
 import drownedarchive.world.Ruin;
 
 class PlayerTest {
@@ -29,5 +36,58 @@ class PlayerTest {
     void cannotBeNowhere() {
         assertThrows(NullPointerException.class, () -> new Player(null));
         assertThrows(NullPointerException.class, () -> new Player(left).moveTo(null));
+    }
+
+    @Test
+    void startsAtFullHealthWithNothing() {
+        Player player = new Player(left);
+        assertEquals(Player.MAX_HEALTH, player.getHealth());
+        assertTrue(player.getInventory().isEmpty());
+        assertTrue(player.getJournal().isEmpty());
+    }
+
+    @Test
+    void fightsUnarmedWithoutAWeapon() {
+        assertEquals(Player.UNARMED_DAMAGE, new Player(left).attackDamage());
+    }
+
+    @Test
+    void fightsWithTheBestWeaponCarried() {
+        Player player = new Player(left);
+        player.take(new Weapon(new NameSet("dagger"), "A dagger.", 2));
+        player.take(new Weapon(new NameSet("trident"), "A trident.", 4));
+        assertEquals(4, player.attackDamage());
+    }
+
+    @Test
+    void inventoryFindsItemsByNameOrAlias() {
+        Player player = new Player(left);
+        Key key = new Key(new NameSet("shell key", "key"), "A key.", "shell");
+        player.take(key);
+        assertSame(key, player.getInventory().find("KEY").get());
+        assertFalse(player.getInventory().find("trident").isPresent());
+    }
+
+    @Test
+    void removedItemIsNoLongerCarried() {
+        Player player = new Player(left);
+        Key key = new Key(new NameSet("shell key"), "A key.", "shell");
+        player.take(key);
+        assertTrue(player.getInventory().remove(key));
+        assertTrue(player.getInventory().isEmpty());
+        assertFalse(player.getInventory().remove(key));
+    }
+
+    @Test
+    void takingAnArtifactAddsItsClueToTheJournal() {
+        Player player = new Player(left);
+        player.take(new Artifact(new NameSet("tablet"), "A tablet.", "A clue."));
+        assertEquals("tablet", player.getJournal().entries().get(0).getTitle());
+    }
+
+    @Test
+    void inventoryListCannotBeChangedByCaller() {
+        Player player = new Player(left);
+        assertThrows(UnsupportedOperationException.class, () -> player.getInventory().items().clear());
     }
 }

@@ -2,11 +2,15 @@ package drownedarchive.world;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+
+import drownedarchive.character.Creature;
+import drownedarchive.item.Item;
 
 /*
  * A ruin is one level of the game: a grid of chambers stored in a 2D array.
@@ -104,6 +108,9 @@ public class Ruin {
         private final Map<String, String> featureText = new HashMap<>();
         // Main names only, in the order added, so "look" lists them naturally.
         private final List<String> featureNames = new ArrayList<>();
+        private final List<Item> items = new ArrayList<>();
+        private final Map<Direction, String> seals = new EnumMap<>(Direction.class);
+        private Creature creature;
 
         private Chamber(int row, int col, String title, String description) {
             this.row = row;
@@ -133,9 +140,7 @@ public class Ruin {
                 allNames.add(normalise(requireText(alias, "alias for '" + featureName + "'")));
             }
             for (String each : allNames) {
-                if (featureText.containsKey(each)) {
-                    throw new IllegalStateException(title + " already has a feature called '" + each + "'");
-                }
+                requireUnusedName(each);
             }
             for (String each : allNames) {
                 featureText.put(each, text);
@@ -152,6 +157,96 @@ public class Ruin {
 
         public List<String> featureNames() {
             return Collections.unmodifiableList(featureNames);
+        }
+
+        public void addItem(Item item) {
+            for (String each : item.getNames().all()) {
+                requireUnusedName(each);
+            }
+            items.add(item);
+        }
+
+        /* Looks without picking up, for examining something on the floor. */
+        public Optional<Item> findItem(String itemName) {
+            for (Item item : items) {
+                if (item.matches(itemName)) {
+                    return Optional.of(item);
+                }
+            }
+            return Optional.empty();
+        }
+
+        public Optional<Item> takeItem(String itemName) {
+            Optional<Item> found = findItem(itemName);
+            if (found.isPresent()) {
+                items.remove(found.get());
+            }
+            return found;
+        }
+
+        public List<Item> items() {
+            return Collections.unmodifiableList(items);
+        }
+
+        /* One creature per chamber at most, so "attack" never has to ask which one. */
+        public void setCreature(Creature newCreature) {
+            if (creature != null) {
+                throw new IllegalStateException(title + " already has " + creature);
+            }
+            for (String each : newCreature.getNames().all()) {
+                requireUnusedName(each);
+            }
+            creature = newCreature;
+        }
+
+        public Optional<Creature> creature() {
+            return Optional.ofNullable(creature);
+        }
+
+        public void removeCreature() {
+            creature = null;
+        }
+
+        // One name can't mean two things in a chamber, or "examine key" would be a guess.
+        private void requireUnusedName(String word) {
+            if (featureText.containsKey(word) || findItem(word).isPresent()
+                    || (creature != null && creature.matches(word))) {
+                throw new IllegalStateException(title + " already has something called '" + word + "'");
+            }
+        }
+
+        /*
+         * A sealed exit still shows on the map, but can't be swum through until unsealed.
+         * A seal is a door between two chambers, so both sides are sealed and opened together.
+         */
+        public void sealExit(Direction direction, String sealId) {
+            Optional<Chamber> other = neighbour(direction);
+            if (!other.isPresent()) {
+                throw new IllegalArgumentException(title + " has no exit " + direction + " to seal");
+            }
+            if (seals.containsKey(direction)) {
+                throw new IllegalStateException(title + " is already sealed " + direction);
+            }
+            String id = requireText(sealId, "seal id");
+            seals.put(direction, id);
+            other.get().seals.put(direction.opposite(), id);
+        }
+
+        public boolean isSealed(Direction direction) {
+            return seals.containsKey(direction);
+        }
+
+        /* Opens the seal with this id, if there is one here, and says which way it was. */
+        public Optional<Direction> unseal(String sealId) {
+            for (Map.Entry<Direction, String> seal : seals.entrySet()) {
+                if (seal.getValue().equals(sealId)) {
+                    Direction direction = seal.getKey();
+                    seals.remove(direction);
+                    neighbour(direction).ifPresent(other -> other.seals.remove(direction.opposite()));
+                    return Optional.of(direction);
+                }
+            }
+            return Optional.empty();
         }
 
         // Empty when there's a wall (edge of the grid) or solid rock that way.

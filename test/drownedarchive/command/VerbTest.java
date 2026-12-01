@@ -17,6 +17,22 @@ class VerbTest {
     }
 
     @Test
+    void itemVerbsHaveShortForms() {
+        assertEquals(Optional.of(Verb.TAKE), Verb.fromWord("get"));
+        assertEquals(Optional.of(Verb.TAKE), Verb.fromWord("grab"));
+        assertEquals(Optional.of(Verb.INVENTORY), Verb.fromWord("i"));
+        assertEquals(Optional.of(Verb.JOURNAL), Verb.fromWord("j"));
+        assertEquals(Optional.of(Verb.USE), Verb.fromWord("use"));
+    }
+
+    @Test
+    void fightingWordsMeanAttack() {
+        assertEquals(Optional.of(Verb.ATTACK), Verb.fromWord("attack"));
+        assertEquals(Optional.of(Verb.ATTACK), Verb.fromWord("fight"));
+        assertEquals(Optional.of(Verb.ATTACK), Verb.fromWord("hit"));
+    }
+
+    @Test
     void fromWordIgnoresCase() {
         assertEquals(Optional.of(Verb.QUIT), Verb.fromWord("QUIT"));
     }

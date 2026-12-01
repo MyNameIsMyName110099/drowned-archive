@@ -3,6 +3,7 @@ package drownedarchive;
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -10,11 +11,14 @@ import java.util.stream.Collectors;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import drownedarchive.character.Creature;
+import drownedarchive.character.JournalEntry;
 import drownedarchive.character.Player;
 import drownedarchive.command.Command;
 import drownedarchive.command.CommandParser;
 import drownedarchive.command.InvalidCommandException;
 import drownedarchive.command.Verb;
+import drownedarchive.item.Item;
 import drownedarchive.world.Direction;
 import drownedarchive.world.Ruin;
 
@@ -28,12 +32,19 @@ public class GameEngine {
 
     private static final String PROMPT = "> ";
     private static final String GOODBYE = "You swim back toward the surface. The answers will have to wait.";
+    private static final String WIN_ENDING = "*** CHAPTER ONE COMPLETE ***\n"
+            + "The black veins in the coral fade as you swim back through the ruin. The corruption "
+            + "came from somewhere deeper, and now you know where to look.\n"
+            + "To be continued...";
+    private static final String LOSE_ENDING = "*** GAME OVER ***\n"
+            + "Your strength gives out, and the ruins pull you down into the dark. Your people "
+            + "will never learn what killed them.";
     static final int CONSOLE_WIDTH = 80;
 
     private final CommandParser parser = new CommandParser();
     private final Ruin ruin;
     private final Player player;
-    private boolean running = true;
+    private Outcome outcome = Outcome.PLAYING;
 
     public GameEngine(Ruin ruin) {
         this.ruin = ruin;
@@ -49,7 +60,11 @@ public class GameEngine {
     }
 
     public boolean isRunning() {
-        return running;
+        return outcome == Outcome.PLAYING;
+    }
+
+    public Outcome getOutcome() {
+        return outcome;
     }
 
     /*
@@ -59,14 +74,14 @@ public class GameEngine {
      */
     public void run(BufferedReader in, PrintStream out) throws IOException {
         out.println(TextWrap.wrap(intro(), CONSOLE_WIDTH));
-        while (running) {
+        while (isRunning()) {
             out.println();
             out.print(PROMPT);
             out.flush();
             String line = in.readLine();
             if (line == null) {
                 out.println();
-                out.println(GOODBYE);
+                out.println(quit());
                 return;
             }
             out.println(TextWrap.wrap(handle(line), CONSOLE_WIDTH));
@@ -74,8 +89,8 @@ public class GameEngine {
     }
 
     public String handle(String line) {
-        if (!running) {
-            throw new IllegalStateException("The game is over; no more commands can be handled");
+        if (!isRunning()) {
+            throw new IllegalStateException("The game is over (" + outcome + "); no more commands can be handled");
         }
         Command command;
         try {
@@ -88,6 +103,11 @@ public class GameEngine {
             case SWIM:    return swim(command.getNoun());
             case LOOK:    return command.hasNoun() ? examine(command.getNoun()) : describe(player.getLocation());
             case EXAMINE: return examine(command.getNoun());
+            case TAKE:    return take(command.getNoun());
+            case USE:     return use(command.getNoun());
+            case ATTACK:  return attack(command.getNoun());
+            case INVENTORY: return inventory();
+            case JOURNAL: return journal();
             case HELP:    return help();
             case QUIT:    return quit();
             // Only reachable if a new Verb is added without handling it here.
@@ -104,13 +124,86 @@ public class GameEngine {
         if (!next.isPresent()) {
             return "Solid rock blocks the way " + direction.get() + ".";
         }
+        if (player.getLocation().isSealed(direction.get())) {
+            return "The way " + direction.get() + " is sealed shut. Maybe something you find could open it.";
+        }
         player.moveTo(next.get());
         return describe(next.get());
     }
 
+    // Things in the room come before things in your bag, the same order you'd look.
     private String examine(String thing) {
-        return player.getLocation().feature(thing)
-                .orElse("You don't see any \"" + thing + "\" here.");
+        Ruin.Chamber here = player.getLocation();
+        Optional<String> feature = here.feature(thing);
+        if (feature.isPresent()) {
+            return feature.get();
+        }
+        Optional<Item> item = here.findItem(thing);
+        if (!item.isPresent()) {
+            item = player.getInventory().find(thing);
+        }
+        if (item.isPresent()) {
+            return item.get().getDescription();
+        }
+        Optional<Creature> creature = here.creature();
+        if (creature.isPresent() && creature.get().matches(thing)) {
+            return creature.get().getDescription();
+        }
+        return "You don't see any \"" + thing + "\" here.";
+    }
+
+    private String take(String thing) {
+        Ruin.Chamber here = player.getLocation();
+        if (here.feature(thing).isPresent()) {
+            return "You can't carry the " + thing + " with you.";
+        }
+        Optional<Creature> guard = here.creature();
+        if (guard.isPresent() && guard.get().matches(thing)) {
+            return "You can't carry the " + guard.get().getName() + " with you.";
+        }
+        if (guard.isPresent() && here.findItem(thing).isPresent()) {
+            return "The " + guard.get().getName() + " won't let you near it. You'll have to deal with it first.";
+        }
+        Optional<Item> item = here.takeItem(thing);
+        if (!item.isPresent()) {
+            return "There's no \"" + thing + "\" here to take.";
+        }
+        int cluesBefore = player.getJournal().entries().size();
+        player.take(item.get());
+        String reply = "You take the " + item.get().getName() + ".";
+        if (player.getJournal().entries().size() > cluesBefore) {
+            reply += " You copy what it reveals into your journal.";
+        }
+        return reply;
+    }
+
+    private String use(String noun) {
+        // "use key on door": the key is what's being used; the door is just where.
+        String thing = noun.split("\\s+(on|with|in)(\\s+|$)", 2)[0];
+        Optional<Item> item = player.getInventory().find(thing);
+        if (!item.isPresent()) {
+            return "You aren't carrying any \"" + thing + "\".";
+        }
+        return item.get().use(player, player.getLocation());
+    }
+
+    private String inventory() {
+        String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth();
+        if (player.getInventory().isEmpty()) {
+            return "You aren't carrying anything.\n" + health;
+        }
+        return "You are carrying: " + joinWords(player.getInventory().items()) + ".\n" + health;
+    }
+
+    private String journal() {
+        if (player.getJournal().isEmpty()) {
+            return "Your journal is empty. Artifacts you find will add clues here.";
+        }
+        StringBuilder text = new StringBuilder("Your journal:");
+        for (JournalEntry entry : player.getJournal().entries()) {
+            text.append("\n- ").append(entry.getTitle()).append(": ").append(entry.getClue());
+        }
+        return text.toString();
     }
 
     private String help() {
@@ -127,8 +220,46 @@ public class GameEngine {
     }
 
     private String quit() {
-        running = false;
+        outcome = Outcome.QUIT;
         return GOODBYE;
+    }
+
+    /*
+     * One round of a fight: you hit first, and the creature hits back only if it's still
+     * alive. Beating the ruin's guardian wins; running out of health loses.
+     */
+    private String attack(String target) {
+        Ruin.Chamber here = player.getLocation();
+        Optional<Creature> found = here.creature();
+        if (!found.isPresent() || !found.get().matches(target)) {
+            return "There's no \"" + target + "\" here to attack.";
+        }
+        Creature creature = found.get();
+        player.attack(creature);
+        StringBuilder text = new StringBuilder("You strike the ").append(creature.getName())
+                .append(" for ").append(player.attackDamage()).append('.');
+        if (!creature.isAlive()) {
+            here.removeCreature();
+            text.append('\n').append(creature.defeatText());
+            if (creature.isRuinGuardian()) {
+                outcome = Outcome.WON;
+                LOG.info("Game won: defeated {} in {}", creature.getName(), ruin.getName());
+                text.append("\n\n").append(WIN_ENDING);
+            }
+            return text.toString();
+        }
+        creature.attack(player);
+        text.append(" (").append(creature.getName()).append(": ").append(creature.getHealth())
+                .append('/').append(creature.getMaxHealth()).append(")\n")
+                .append("The ").append(creature.getName()).append(" strikes back for ")
+                .append(creature.attackDamage()).append(". (Health: ").append(player.getHealth())
+                .append('/').append(player.getMaxHealth()).append(')');
+        if (!player.isAlive()) {
+            outcome = Outcome.LOST;
+            LOG.info("Game lost: killed by {} in {}", creature.getName(), ruin.getName());
+            text.append("\n\n").append(LOSE_ENDING);
+        }
+        return text.toString();
     }
 
     private String describe(Ruin.Chamber chamber) {
@@ -138,8 +269,22 @@ public class GameEngine {
         if (!chamber.featureNames().isEmpty()) {
             text.append("You notice: ").append(joinWords(chamber.featureNames())).append(".\n");
         }
-        text.append("Exits: ").append(joinWords(chamber.exits())).append('.');
+        if (!chamber.items().isEmpty()) {
+            text.append("You see: ").append(joinWords(chamber.items())).append(".\n");
+        }
+        if (chamber.creature().isPresent()) {
+            text.append("Danger: a ").append(chamber.creature().get().getName()).append(" is here!\n");
+        }
+        text.append("Exits: ").append(exitList(chamber)).append('.');
         return text.toString();
+    }
+
+    private static String exitList(Ruin.Chamber chamber) {
+        List<String> exits = new ArrayList<>();
+        for (Direction direction : chamber.exits()) {
+            exits.add(chamber.isSealed(direction) ? direction + " (sealed)" : direction.toString());
+        }
+        return joinWords(exits);
     }
 
     private static String joinWords(List<?> things) {

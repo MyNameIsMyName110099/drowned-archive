@@ -142,6 +142,13 @@ class GameEngineTest {
     }
 
     @Test
+    void everyHelpLineFitsTheConsoleSoWrappingCantBreakTheColumns() {
+        for (String line : game.handle("help").split("\n")) {
+            assertTrue(line.length() <= GameEngine.CONSOLE_WIDTH, "too long for the console: " + line);
+        }
+    }
+
+    @Test
     void quitStopsTheGame() {
         assertTrue(game.isRunning());
         game.handle("quit");

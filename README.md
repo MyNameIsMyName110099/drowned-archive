@@ -9,11 +9,13 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 ## Current progress
 - [x] Verb-noun command parser (`swim north`, `look at the mural`, `examine tablet`)
 - [x] `help` command and friendly messages for commands the game doesn't understand
-- [x] First ruin, **The Coral Gate**: 7 chambers on a 2D array map
+- [x] First ruin, **The Coral Gate**: 8 chambers on a 2D array map
 - [x] Swimming between chambers, looking around and examining things
-- [ ] Items and inventory (`take`, `use`), artifacts and a journal
-- [ ] Sea creatures, combat and a corrupted boss at the end of each ruin
-- [ ] More ruins, the final reveal and endings
+- [x] Items and inventory (`take`, `use`), artifacts and a journal
+- [x] A sealed vault door that opens with a key
+- [x] Turn-based combat with a corrupted eel and the corrupted warrior boss
+- [x] Win ending (end of chapter one) and lose ending (death)
+- [ ] More ruins, the mastermind and the final reveal
 - [ ] Save system
 
 ## How to play
@@ -21,7 +23,12 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 |---|---|
 | `swim <direction>` | Swim north, south, east or west. Just `n`, `s`, `e`, `w` works too. |
 | `look` | Describe the chamber you're in. |
-| `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber. |
+| `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber or in your bag. |
+| `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
+| `use <item>` | Use something you're carrying, like `use key on door` or `use kelp`. |
+| `attack <creature>` | Hit a creature. It hits back if it's still standing. |
+| `inventory` (or `i`) | List what you're carrying and your health. |
+| `journal` (or `j`) | Read the clues you've found. |
 | `help` | List the commands. |
 | `quit` | Leave the game. |
 
@@ -53,13 +60,20 @@ src/drownedarchive/
   GameEngine.java       game loop; turns each command into what happens next
   TextWrap.java         wraps long text to fit the console
   command/              the verb-noun parser (Verb, Command, CommandParser)
-  world/                the map (Direction, Ruin with its Chamber inner class, RuinLibrary)
-  character/            the player
+  Outcome.java          playing, won, lost or quit
+  world/                the map (Direction, Ruin with its Chamber inner class, NameSet, RuinLibrary)
+  character/            Combatant, the Player (with its Inventory inner class), Journal, creatures
+  item/                 Item and its kinds: Artifact, Weapon, HealingKelp, Key
 src/log4j2.xml          logging settings
 lib/                    Log4j 2 jars
 test/drownedarchive/    JUnit tests, same layout as src
 ```
 
-All of the story text for the ruins lives in `world/RuinLibrary.java`.
+All of the story text for the ruins lives in `world/RuinLibrary.java`, along with the
+combat numbers (damage, health, healing) for that ruin.
+
+Damage is fixed rather than random, so a fight is a puzzle: find the trident and the
+healing kelp before taking on the boss. `world` and `character` refer to each other
+(a chamber holds a creature, the player stands in a chamber); that's intentional.
 
 Code sticks to Java 8 features to match the course textbook.
