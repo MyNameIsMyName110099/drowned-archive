@@ -9,7 +9,7 @@ import java.util.Optional;
 import drownedarchive.item.Item;
 import drownedarchive.world.Ruin;
 
-/* The mermaid archaeologist: where they are, how hurt they are, and what they carry. */
+/** The mermaid archaeologist: where they are, how hurt they are, and what they carry. */
 public class Player extends Combatant {
     public static final int MAX_HEALTH = 20;
     public static final int UNARMED_DAMAGE = 1;
@@ -45,17 +45,24 @@ public class Player extends Combatant {
         return journal;
     }
 
-    /* The best weapon carried counts; with no weapon the player fights bare-handed. */
+    /**
+     * How hard the player hits: the best weapon carried counts, and with no weapon the player
+     * fights bare-handed. The best weapon is found with the {@link Item#BY_WEAPON_DAMAGE}
+     * Comparator rather than Item's natural (A-Z) order, because here "biggest" means
+     * "hits hardest", not "last alphabetically".
+     *
+     * @return the damage of the strongest weapon carried, or {@link #UNARMED_DAMAGE}
+     */
     @Override
     public int attackDamage() {
-        int best = 0;
-        for (Item item : inventory.items()) {
-            best = Math.max(best, item.weaponDamage());
+        if (inventory.isEmpty()) {
+            return UNARMED_DAMAGE;
         }
-        return best > 0 ? best : UNARMED_DAMAGE;
+        Item strongest = Collections.max(inventory.items(), Item.BY_WEAPON_DAMAGE);
+        return strongest.weaponDamage() > 0 ? strongest.weaponDamage() : UNARMED_DAMAGE;
     }
 
-    /*
+    /**
      * An inner class because an inventory always belongs to one player. Items can only be
      * added through Player.take(), so collecting an artifact can't skip the journal.
      */
@@ -81,6 +88,18 @@ public class Player extends Combatant {
 
         public List<Item> items() {
             return Collections.unmodifiableList(items);
+        }
+
+        /**
+         * Lists what the player carries A-Z, using Item's natural order (Comparable). Sorts a
+         * copy, so {@link #items()} stays in the order things were picked up.
+         *
+         * @return a new read-only list of the carried items in name order
+         */
+        public List<Item> alphabetical() {
+            List<Item> sorted = new ArrayList<>(items);
+            Collections.sort(sorted);
+            return Collections.unmodifiableList(sorted);
         }
 
         public boolean isEmpty() {

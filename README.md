@@ -27,7 +27,7 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 | `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
 | `use <item>` | Use something you're carrying, like `use key on door` or `use kelp`. |
 | `attack <creature>` | Hit a creature. It hits back if it's still standing. |
-| `inventory` (or `i`) | List what you're carrying and your health. |
+| `inventory` (or `i`) | List what you're carrying (A–Z) and your health. |
 | `journal` (or `j`) | Read the clues you've found. |
 | `help` | List the commands. |
 | `quit` | Leave the game. |
@@ -71,6 +71,10 @@ test/drownedarchive/    JUnit tests, same layout as src
 
 All of the story text for the ruins lives in `world/RuinLibrary.java`, along with the
 combat numbers (damage, health, healing) for that ruin.
+
+Items sort two ways: `Item` implements `Comparable` (A–Z by name, used by `inventory`), and
+`Item.BY_WEAPON_DAMAGE` is a `Comparator` the player uses to pick their strongest weapon. The
+comments in `item/Item.java` explain the difference.
 
 Damage is fixed rather than random, so a fight is a puzzle: find the trident and the
 healing kelp before taking on the boss. `world` and `character` refer to each other

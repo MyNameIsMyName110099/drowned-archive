@@ -5,6 +5,11 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+
 import org.junit.jupiter.api.Test;
 
 import drownedarchive.character.Player;
@@ -99,5 +104,45 @@ class ItemTest {
     @Test
     void itemsNeedADescription() {
         assertThrows(IllegalArgumentException.class, () -> new Weapon(new NameSet("trident"), " ", 4));
+    }
+
+    @Test
+    void naturalOrderIsAlphabeticalIgnoringCase() {
+        Item kelp = new HealingKelp(new NameSet("healing kelp"), "Green kelp.", 8);
+        Item sigil = new Artifact(new NameSet("Warrior's sigil"), "A badge.", "Sworn to guard.");
+        Item key = new Key(new NameSet("shell key"), "A key.", "shell");
+        List<Item> items = new ArrayList<>(Arrays.asList(sigil, key, kelp));
+        Collections.sort(items);
+        assertEquals(Arrays.asList(kelp, key, sigil), items);
+    }
+
+    @Test
+    void itemsWithTheSameNameCompareEqual() {
+        Item one = new Key(new NameSet("shell key"), "A key.", "shell");
+        Item other = new Key(new NameSet("shell key"), "Another key.", "shell");
+        assertEquals(0, one.compareTo(other));
+    }
+
+    @Test
+    void namesDifferingOnlyInCaseSortCapitalFirst() {
+        Item capital = new Key(new NameSet("Shell key"), "A key.", "shell");
+        Item lower = new Key(new NameSet("shell key"), "A key.", "shell");
+        assertTrue(capital.compareTo(lower) < 0);
+        assertTrue(lower.compareTo(capital) > 0);
+    }
+
+    @Test
+    void byWeaponDamagePutsWeaponsAboveOtherItems() {
+        Item key = new Key(new NameSet("shell key"), "A key.", "shell");
+        Item trident = new Weapon(new NameSet("trident"), "A trident.", 4);
+        assertTrue(Item.BY_WEAPON_DAMAGE.compare(trident, key) > 0);
+        assertTrue(Item.BY_WEAPON_DAMAGE.compare(key, trident) < 0);
+    }
+
+    @Test
+    void byWeaponDamageTiesNonWeaponsAtZero() {
+        Item key = new Key(new NameSet("shell key"), "A key.", "shell");
+        Item kelp = new HealingKelp(new NameSet("healing kelp"), "Green kelp.", 8);
+        assertEquals(0, Item.BY_WEAPON_DAMAGE.compare(key, kelp));
     }
 }
