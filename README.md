@@ -23,9 +23,11 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 |---|---|
 | `swim <direction>` | Swim north, south, east or west. Just `n`, `s`, `e`, `w` works too. |
 | `look` | Describe the chamber you're in. |
+| `look <direction>` | Peek that way without swimming, like `look north`. |
 | `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber or in your bag. |
 | `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
 | `use <item>` | Use something you're carrying, like `use key on door` or `use kelp`. |
+| `open door` | Open a sealed door, if you carry its key (same as `use key`). |
 | `attack <creature>` | Hit a creature. It hits back if it's still standing. |
 | `inventory` (or `i`) | List what you're carrying (A–Z) and your health. |
 | `journal` (or `j`) | Read the clues you've found. |

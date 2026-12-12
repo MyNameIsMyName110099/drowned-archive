@@ -2,9 +2,13 @@ package drownedarchive;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
+import drownedarchive.character.Creature;
+import drownedarchive.character.Mastermind;
 import drownedarchive.character.Player;
 import drownedarchive.item.Artifact;
 import drownedarchive.item.Item;
@@ -27,12 +31,7 @@ public class Expedition {
         if (copy.isEmpty()) {
             throw new IllegalArgumentException("An expedition needs at least one ruin");
         }
-        for (Ruin ruin : copy) {
-            Objects.requireNonNull(ruin, "ruin");
-            if (ruin.hasGuardian() && !ruin.getChapterEnd().isPresent()) {
-                throw new IllegalArgumentException(ruin.getName() + " has a boss but no chapter end to show");
-            }
-        }
+        requirePlayable(copy);
         this.ruins = Collections.unmodifiableList(copy);
         this.totalClues = countClues(copy);
         this.player = new Player(copy.get(0).getStart());
@@ -63,6 +62,49 @@ public class Expedition {
         current++;
         player.moveTo(currentRuin().getStart());
         player.heal(player.getMaxHealth());
+    }
+
+    /*
+     * The ruins are typed by hand, so check here that the run can actually be finished. A
+     * mistake then shows when the game starts instead of after an hour of play: a ruin you
+     * can't leave because it has no boss, or a mastermind whose ward nothing can break.
+     */
+    private static void requirePlayable(List<Ruin> ruins) {
+        Set<Ruin> seen = Collections.newSetFromMap(new IdentityHashMap<Ruin, Boolean>());
+        for (int i = 0; i < ruins.size(); i++) {
+            Ruin ruin = Objects.requireNonNull(ruins.get(i), "ruin");
+            if (!seen.add(ruin)) {
+                throw new IllegalArgumentException(ruin.getName() + " is in the expedition twice");
+            }
+            ruin.getStart();
+            List<Creature> guardians = ruin.guardians();
+            if (guardians.size() > 1) {
+                throw new IllegalArgumentException(ruin.getName() + " has more than one boss");
+            }
+            boolean last = i == ruins.size() - 1;
+            if (!last && guardians.isEmpty()) {
+                throw new IllegalArgumentException(ruin.getName() + " has no boss, so the player could never leave it");
+            }
+            if (!guardians.isEmpty() && !ruin.getChapterEnd().isPresent()) {
+                throw new IllegalArgumentException(ruin.getName() + " has a boss but no chapter end to show");
+            }
+            for (Creature guardian : guardians) {
+                if (guardian instanceof Mastermind) {
+                    requireItemExists(ruins, ((Mastermind) guardian).getWardBreaker());
+                }
+            }
+        }
+    }
+
+    private static void requireItemExists(List<Ruin> ruins, String itemName) {
+        for (Ruin ruin : ruins) {
+            for (Ruin.Chamber chamber : ruin.allChambers()) {
+                if (chamber.findItem(itemName).isPresent()) {
+                    return;
+                }
+            }
+        }
+        throw new IllegalArgumentException("Nothing called '" + itemName + "' exists to break the ward");
     }
 
     private static int countClues(List<Ruin> ruins) {

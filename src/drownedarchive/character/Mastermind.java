@@ -20,6 +20,11 @@ public class Mastermind extends CorruptedWarrior {
         this.wardText = requireText(wardText, "ward text for '" + names + "'");
     }
 
+    /* The name of the item that breaks her ward. */
+    public String getWardBreaker() {
+        return wardBreaker;
+    }
+
     @Override
     public Optional<String> wardAgainst(Player attacker) {
         if (attacker.getInventory().find(wardBreaker).isPresent()) {

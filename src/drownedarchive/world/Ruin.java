@@ -94,12 +94,18 @@ public class Ruin {
     }
 
     public boolean hasGuardian() {
+        return !guardians().isEmpty();
+    }
+
+    /* The bosses in this ruin that are still alive. A finished ruin has none. */
+    public List<Creature> guardians() {
+        List<Creature> found = new ArrayList<>();
         for (Chamber chamber : allChambers()) {
             if (chamber.creature().isPresent() && chamber.creature().get().isRuinGuardian()) {
-                return true;
+                found.add(chamber.creature().get());
             }
         }
-        return false;
+        return Collections.unmodifiableList(found);
     }
 
     /* Every chamber in the ruin, row by row. Handy for checking the map is complete. */

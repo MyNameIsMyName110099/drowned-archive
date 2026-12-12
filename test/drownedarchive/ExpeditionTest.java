@@ -14,6 +14,7 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 import drownedarchive.character.CorruptedWarrior;
+import drownedarchive.character.Mastermind;
 import drownedarchive.item.Artifact;
 import drownedarchive.item.HealingKelp;
 import drownedarchive.world.Direction;
@@ -22,6 +23,7 @@ import drownedarchive.world.Ruin;
 
 class ExpeditionTest {
 
+    // [Gate: start] [Hall]
     private static Ruin ruin(String name) {
         Ruin ruin = new Ruin(name, 1, 2);
         ruin.setStart(ruin.addChamber(0, 0, name + " Gate", "The way in."));
@@ -29,11 +31,19 @@ class ExpeditionTest {
         return ruin;
     }
 
+    // Puts a boss in the Hall and gives the ruin the chapter end every boss needs.
+    private static Ruin withBoss(Ruin ruin) {
+        ruin.getStart().neighbour(Direction.EAST).get().setCreature(new CorruptedWarrior(
+                new NameSet("warrior"), "A warrior.", 8, 5, "Her last words."));
+        ruin.setChapterEnd(ruin.getName() + " is behind you.");
+        return ruin;
+    }
+
     private static Artifact artifact(String name) {
         return new Artifact(new NameSet(name), "An old " + name + ".", "A clue from the " + name + ".");
     }
 
-    private final Ruin first = ruin("First");
+    private final Ruin first = withBoss(ruin("First"));
     private final Ruin second = ruin("Second");
     private final Expedition expedition = new Expedition(Arrays.asList(first, second));
 
@@ -91,9 +101,9 @@ class ExpeditionTest {
 
     @Test
     void laterChangesToTheGivenListDontAffectIt() {
-        List<Ruin> ruins = new ArrayList<>(Collections.singletonList(first));
+        List<Ruin> ruins = new ArrayList<>(Collections.singletonList(second));
         Expedition single = new Expedition(ruins);
-        ruins.add(second);
+        ruins.add(ruin("Third"));
         assertTrue(single.isFinalRuin());
     }
 
@@ -113,13 +123,56 @@ class ExpeditionTest {
         assertEquals(1, withClue.totalClues());
     }
 
-    // Beating a boss shows the ruin's chapter end, so a boss with no ending to show is a content bug.
+    // Content mistakes must show when the world is built, not after an hour of play.
     @Test
-    void ruinWithAGuardianNeedsAChapterEnd() {
-        first.getStart().neighbour(Direction.EAST).get().setCreature(new CorruptedWarrior(
-                new NameSet("warrior"), "A warrior.", 8, 5, "Her last words."));
-        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(first, second)));
-        first.setChapterEnd("The first ruin is behind you.");
-        new Expedition(Arrays.asList(first, second));
+    void laterRuinWithoutStartRejected() {
+        Ruin noStart = new Ruin("No Start", 1, 1);
+        noStart.addChamber(0, 0, "Room", "A room.");
+        assertThrows(IllegalStateException.class, () -> new Expedition(Arrays.asList(first, noStart)));
+    }
+
+    @Test
+    void sameRuinTwiceRejected() {
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(first, first)));
+    }
+
+    // Only a boss's fall moves the player on, so a ruin before the last one needs a boss.
+    @Test
+    void ruinBeforeTheLastNeedsABoss() {
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(ruin("Bossless"), second)));
+    }
+
+    @Test
+    void ruinWithTwoBossesRejected() {
+        Ruin crowded = withBoss(ruin("Crowded"));
+        crowded.getStart().setCreature(new CorruptedWarrior(new NameSet("captain"), "A captain.", 8, 5, "Gone."));
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Collections.singletonList(crowded)));
+    }
+
+    @Test
+    void ruinWithABossNeedsAChapterEnd() {
+        Ruin noEnding = ruin("No Ending");
+        noEnding.getStart().setCreature(new CorruptedWarrior(new NameSet("warrior"), "A warrior.", 8, 5, "Gone."));
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Collections.singletonList(noEnding)));
+    }
+
+    @Test
+    void mastermindsWardBreakerMustExistSomewhere() {
+        Ruin vault = ruin("Vault");
+        vault.setChapterEnd("The end.");
+        vault.getStart().setCreature(new Mastermind(new NameSet("archivist"), "A figure.", 10, 5, "Dust.",
+                "broken seel", "Your blow passes through her."));
+        first.getStart().addItem(artifact("broken seal"));
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(first, vault)));
+    }
+
+    @Test
+    void mastermindsWardBreakerInAnEarlierRuinIsFine() {
+        Ruin vault = ruin("Vault");
+        vault.setChapterEnd("The end.");
+        vault.getStart().setCreature(new Mastermind(new NameSet("archivist"), "A figure.", 10, 5, "Dust.",
+                "seal", "Your blow passes through her."));
+        first.getStart().addItem(new Artifact(new NameSet("broken seal", "seal"), "Half a seal.", "It held her."));
+        assertEquals(1, new Expedition(Arrays.asList(first, vault)).totalClues());
     }
 }

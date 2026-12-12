@@ -220,6 +220,15 @@ class GameEngineItemsTest {
     }
 
     @Test
+    void openSomethingThatIsntADoorKeepsTheKey() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        assertEquals("You can't open the chest.", game.handle("open chest"));
+        assertTrue(game.handle("inventory").contains("shell key"));
+    }
+
+    @Test
     void openNothingHereSaysSo() {
         game.handle("take key");
         assertEquals("There's nothing here to open.", game.handle("open chest"));

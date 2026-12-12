@@ -46,7 +46,7 @@ public class GameEngine {
     private final Player player;
     private Outcome outcome = Outcome.PLAYING;
 
-    /* A game of just one ruin, which is then also the last. Handy for tests. */
+    /* A game of just one ruin, which is then also the last. */
     public GameEngine(Ruin ruin) {
         this(() -> Collections.singletonList(ruin));
     }
@@ -111,7 +111,7 @@ public class GameEngine {
             case EXAMINE: return examine(command.getNoun());
             case TAKE:    return take(command.getNoun());
             case USE:     return use(command.getNoun());
-            case OPEN:    return open();
+            case OPEN:    return open(command.getNoun());
             case ATTACK:  return attack(command.getNoun());
             case INVENTORY: return inventory();
             case JOURNAL: return journal();
@@ -156,12 +156,15 @@ public class GameEngine {
 
     /*
      * "open door" is another way to say "use key": it finds a carried key that fits a door
-     * here. Which noun was typed doesn't matter, as a chamber has at most one kind of door.
+     * here. Only doors open, so "open chest" can't use up a key by accident.
      */
-    private String open() {
+    private String open(String thing) {
         Ruin.Chamber here = player.getLocation();
         if (!here.hasAnySeal()) {
             return "There's nothing here to open.";
+        }
+        if (!thing.matches(".*\\bdoor\\b.*")) {
+            return "You can't open the " + thing + ".";
         }
         for (Item item : player.getInventory().items()) {
             if (item instanceof Key && ((Key) item).fits(here)) {
