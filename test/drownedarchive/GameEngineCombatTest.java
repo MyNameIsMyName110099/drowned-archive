@@ -15,6 +15,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import drownedarchive.character.CorruptedWarrior;
+import drownedarchive.character.Mastermind;
 import drownedarchive.character.SeaCreature;
 import drownedarchive.item.Artifact;
 import drownedarchive.item.Weapon;
@@ -181,6 +182,54 @@ class GameEngineCombatTest {
         game.handle("attack warrior");
         String log = TestLog.writtenDuring(() -> game.handle("attack warrior"));
         assertTrue(log.contains("Game won"), log);
+    }
+
+    // [Gate: start, broken seal] [Vault: archivist 2hp/8dmg, warded unless you carry the seal]
+    private static GameEngine mastermindGame() {
+        Ruin ruin = new Ruin("Deep Vault", 1, 2);
+        Ruin.Chamber gate = ruin.addChamber(0, 0, "Gate", "A gate.");
+        gate.addItem(new Artifact(new NameSet("broken seal", "seal"), "Half a seal.", "It once held her."));
+        ruin.addChamber(0, 1, "Vault", "A vault.").setCreature(new Mastermind(new NameSet("archivist"),
+                "A pale figure.", 2, 8, "She crumbles.", "broken seal", "Your strike passes through her like smoke."));
+        ruin.setStart(gate);
+        ruin.setChapterEnd("THE END");
+        return new GameEngine(ruin);
+    }
+
+    @Test
+    void wardedStrikeDealsNoDamage() {
+        GameEngine warded = mastermindGame();
+        warded.handle("east");
+        String reply = warded.handle("attack archivist");
+        assertTrue(reply.contains("like smoke"), reply);
+        assertTrue(reply.contains("archivist: 2/2"), reply);
+    }
+
+    @Test
+    void wardedStrikeStillGetsHitBack() {
+        GameEngine warded = mastermindGame();
+        warded.handle("east");
+        assertTrue(warded.handle("attack archivist").contains("Health: 12/20"));
+    }
+
+    @Test
+    void wardedStrikeCanStillKillYou() {
+        GameEngine warded = mastermindGame();
+        warded.handle("east");
+        warded.handle("attack archivist");
+        warded.handle("attack archivist");
+        assertTrue(warded.handle("attack archivist").contains("GAME OVER"));
+        assertEquals(Outcome.LOST, warded.getOutcome());
+    }
+
+    @Test
+    void carryingTheWardBreakerLetsYouWin() {
+        GameEngine game = mastermindGame();
+        game.handle("take seal");
+        game.handle("east");
+        game.handle("attack archivist");
+        assertTrue(game.handle("attack archivist").contains("THE END"));
+        assertEquals(Outcome.WON, game.getOutcome());
     }
 
     @Test

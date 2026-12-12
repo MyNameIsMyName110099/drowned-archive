@@ -246,9 +246,15 @@ public class GameEngine {
             return "There's no \"" + target + "\" here to attack.";
         }
         Creature creature = found.get();
-        player.attack(creature);
-        StringBuilder text = new StringBuilder("You strike the ").append(creature.getName())
-                .append(" for ").append(player.attackDamage()).append('.');
+        StringBuilder text = new StringBuilder();
+        Optional<String> ward = creature.wardAgainst(player);
+        if (ward.isPresent()) {
+            text.append(ward.get());
+        } else {
+            player.attack(creature);
+            text.append("You strike the ").append(creature.getName())
+                    .append(" for ").append(player.attackDamage()).append('.');
+        }
         if (!creature.isAlive()) {
             here.removeCreature();
             text.append('\n').append(creature.defeatText());

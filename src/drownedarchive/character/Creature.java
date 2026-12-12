@@ -1,6 +1,7 @@
 package drownedarchive.character;
 
 import java.util.Objects;
+import java.util.Optional;
 
 import drownedarchive.world.NameSet;
 
@@ -28,6 +29,14 @@ public abstract class Creature extends Combatant {
 
     /* What the game says when this creature is beaten. */
     public abstract String defeatText();
+
+    /*
+     * If something protects this creature from the attacker's blows, says what the player sees
+     * instead of a hit. Ordinary creatures have no protection.
+     */
+    public Optional<String> wardAgainst(Player attacker) {
+        return Optional.empty();
+    }
 
     @Override
     public int attackDamage() {
