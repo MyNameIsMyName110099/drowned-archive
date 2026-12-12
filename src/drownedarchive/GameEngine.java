@@ -187,12 +187,18 @@ public class GameEngine {
         return item.get().use(player, player.getLocation());
     }
 
+    /**
+     * Answers the {@code inventory} command: what the player carries, A-Z (Item's natural
+     * order), then their health.
+     *
+     * @return the text to show the player
+     */
     private String inventory() {
         String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth();
         if (player.getInventory().isEmpty()) {
             return "You aren't carrying anything.\n" + health;
         }
-        return "You are carrying: " + joinWords(player.getInventory().items()) + ".\n" + health;
+        return "You are carrying: " + joinWords(player.getInventory().alphabetical()) + ".\n" + health;
     }
 
     private String journal() {

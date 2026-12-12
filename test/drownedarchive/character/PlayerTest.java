@@ -6,9 +6,12 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
+
 import org.junit.jupiter.api.Test;
 
 import drownedarchive.item.Artifact;
+import drownedarchive.item.Item;
 import drownedarchive.item.Key;
 import drownedarchive.item.Weapon;
 import drownedarchive.world.NameSet;
@@ -57,6 +60,46 @@ class PlayerTest {
         player.take(new Weapon(new NameSet("dagger"), "A dagger.", 2));
         player.take(new Weapon(new NameSet("trident"), "A trident.", 4));
         assertEquals(4, player.attackDamage());
+    }
+
+    @Test
+    void fightsUnarmedCarryingOnlyNonWeapons() {
+        Player player = new Player(left);
+        player.take(new Key(new NameSet("shell key"), "A key.", "shell"));
+        assertEquals(Player.UNARMED_DAMAGE, player.attackDamage());
+    }
+
+    @Test
+    void alphabeticalListsItemsAToZ() {
+        Player player = new Player(left);
+        Item trident = new Weapon(new NameSet("trident"), "A trident.", 4);
+        Item key = new Key(new NameSet("shell key"), "A key.", "shell");
+        player.take(trident);
+        player.take(key);
+        assertEquals(Arrays.asList(key, trident), player.getInventory().alphabetical());
+    }
+
+    @Test
+    void alphabeticalOfEmptyInventoryIsEmpty() {
+        assertTrue(new Player(left).getInventory().alphabetical().isEmpty());
+    }
+
+    @Test
+    void alphabeticalDoesNotChangePickupOrder() {
+        Player player = new Player(left);
+        Item trident = new Weapon(new NameSet("trident"), "A trident.", 4);
+        Item key = new Key(new NameSet("shell key"), "A key.", "shell");
+        player.take(trident);
+        player.take(key);
+        player.getInventory().alphabetical();
+        assertEquals(Arrays.asList(trident, key), player.getInventory().items());
+    }
+
+    @Test
+    void alphabeticalListCannotBeChangedByCaller() {
+        Player player = new Player(left);
+        player.take(new Key(new NameSet("shell key"), "A key.", "shell"));
+        assertThrows(UnsupportedOperationException.class, () -> player.getInventory().alphabetical().clear());
     }
 
     @Test

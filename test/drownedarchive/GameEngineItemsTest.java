@@ -45,6 +45,20 @@ class GameEngineItemsTest {
     }
 
     @Test
+    void inventoryListsCarriedItemsAlphabetically() {
+        game.handle("take key");
+        game.handle("take kelp");
+        assertTrue(game.handle("inventory").contains("You are carrying: healing kelp, shell key."));
+    }
+
+    @Test
+    void inventoryOrderDoesNotDependOnPickupOrder() {
+        game.handle("take kelp");
+        game.handle("take key");
+        assertTrue(game.handle("inventory").contains("You are carrying: healing kelp, shell key."));
+    }
+
+    @Test
     void takeMovesItemFromChamberToInventory() {
         assertTrue(game.handle("take key").contains("shell key"));
         assertFalse(game.handle("look").contains("shell key"));
