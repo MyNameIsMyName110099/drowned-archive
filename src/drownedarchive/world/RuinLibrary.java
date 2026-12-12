@@ -1,5 +1,8 @@
 package drownedarchive.world;
 
+import java.util.Arrays;
+import java.util.List;
+
 import drownedarchive.character.CorruptedWarrior;
 import drownedarchive.character.SeaCreature;
 import drownedarchive.item.Artifact;
@@ -24,10 +27,28 @@ public final class RuinLibrary {
     static final int WARRIOR_HEALTH = 16;
     static final int WARRIOR_DAMAGE = 5;
 
+    // Sunken Library balance. The player arrives at full health (20) with the trident, and
+    // usually the Coral Gate's kelp. The blade kills the anglerfish in two hits (taking 3)
+    // and the captain in five (taking 24), so the route needs at least one of the two heals.
+    // With only the trident, the captain lands 7 hits (42): more than full health plus both
+    // heals (36), even if the anglerfish is skipped. CampaignTest checks this.
+    static final int BLADE_DAMAGE = 6;
+    static final int GRAPES_HEALING = 8;
+    static final int ANGLERFISH_HEALTH = 12;
+    static final int ANGLERFISH_DAMAGE = 3;
+    static final int CAPTAIN_HEALTH = 30;
+    static final int CAPTAIN_DAMAGE = 6;
+
     private static final String VAULT_SEAL = "coral-gate-vault";
+    private static final String BRONZE_SEAL = "library-bronze-door";
 
     private RuinLibrary() {
         // only static builders, no objects
+    }
+
+    /* Every ruin, in the order the player dives through them. Built fresh on each call. */
+    public static List<Ruin> campaign() {
+        return Arrays.asList(coralGate(), sunkenLibrary());
     }
 
     /*
@@ -137,10 +158,131 @@ public final class RuinLibrary {
         vault.sealExit(Direction.EAST, VAULT_SEAL);
 
         ruin.setChapterEnd("*** CHAPTER ONE COMPLETE ***\n"
-                + "The black veins in the coral fade as you swim back through the ruin. The corruption "
-                + "came from somewhere deeper, and now you know where to look.\n"
-                + "To be continued...");
+                + "The black veins in the coral fade as you swim back through the ruin. When you reach "
+                + "the Kelp-Choked Stair, the rotten kelp has crumbled to ash, as if whatever fed it "
+                + "died with the warrior. The corruption came from somewhere deeper, and now the way "
+                + "down is open.");
         ruin.setStart(gate);
+        return ruin;
+    }
+
+    /*
+     * The second ruin, below the Kelp-Choked Stair: the city's great library. The Captain's
+     * Watch can only be reached through the bronze door.
+     *
+     *   Reading Room       | (rock)              | Captain's Watch (boss)
+     *   Copyists' Hall     | Flooded Atrium (fish)| Bronze Door  (door north)
+     *   Great Stacks       | Foot of the Stair * | Collapsed Study
+     */
+    public static Ruin sunkenLibrary() {
+        Ruin ruin = new Ruin("The Sunken Library", 3, 3);
+        ruin.setArrival("You swim down the spiral stair, past the ash of the dead kelp, deeper than "
+                + "anyone from the city has gone in a hundred years. The water turns cold and still. At "
+                + "the bottom, rows of stone shelves stretch away into the dark: the Sunken Library, "
+                + "where your people once kept every record they had.");
+
+        Ruin.Chamber foot = ruin.addChamber(2, 1, "Foot of the Stair",
+                "The stair ends in a wide landing. Carved letters over the arch read HALL OF RECORDS, "
+                + "but someone has hacked away the line beneath them.");
+        foot.addFeature("arch",
+                "Under the chisel marks you can just make out three words: '...THE FIRST ARCHIVIST'. "
+                + "Whoever scraped this away didn't want her remembered.", "letters", "words");
+        foot.addFeature("stair",
+                "The stair you came down. Far above, a little light still reaches the Coral Gate.");
+
+        Ruin.Chamber stacks = ruin.addChamber(2, 0, "Great Stacks",
+                "Shelves taller than any building in the city, packed with scroll cases. Most of the "
+                + "cases are swollen shut. A guard's belt hangs from a hook by the door.");
+        stacks.addFeature("shelves",
+                "The labels go back a thousand years. One whole shelf, marked DEEP ARCHIVE, is empty, "
+                + "and the dust around it has been disturbed recently.", "shelf", "scrolls");
+        stacks.addFeature("belt",
+                "A Vault Guard's belt. The pouch is open, as if the guard left in a hurry.", "hook");
+        stacks.addItem(new Key(new NameSet("bronze key", "key"),
+                "A heavy bronze key stamped with an open book, the sign of the archivists.", BRONZE_SEAL));
+
+        Ruin.Chamber copyists = ruin.addChamber(1, 0, "Copyists' Hall",
+                "Long stone desks where scribes once copied old records onto fresh tablets. A rack "
+                + "of weapons stands by the wall, all but one of them rusted away.");
+        copyists.addFeature("desks",
+                "Every desk is covered in the same sentence, copied over and over in a shaky hand: "
+                + "'She is still listening.'", "desk", "sentence");
+        copyists.addFeature("rack",
+                "The guards' weapon rack. Most of the blades have rotted, but a red coral one still "
+                + "gleams.", "weapons");
+        copyists.addItem(new Weapon(new NameSet("coral blade", "blade", "sword"),
+                "A short sword grown from red coral, harder than stone and lighter than bone.",
+                BLADE_DAMAGE));
+
+        Ruin.Chamber reading = ruin.addChamber(0, 0, "Reading Room",
+                "A quiet round room with a domed ceiling. A ledger lies open on the reading stand, as "
+                + "if someone was interrupted halfway through a line.");
+        reading.addFeature("stand",
+                "A stone reading stand. Its lamp has gone out, but the oil in it is fresh.",
+                "lamp", "reading stand");
+        reading.addFeature("dome",
+                "Painted stars cover the dome. In the middle, where the brightest star should be, "
+                + "there is only a black stain.", "ceiling", "stars");
+        reading.addItem(new Artifact(new NameSet("archivist's ledger", "ledger"),
+                "The keeper's ledger, its last page still damp.",
+                "'By order of the First Archivist, Ysolde: the Deep Archive is sealed forever. Her "
+                + "name is to be scraped from every wall. None may go down.'"));
+
+        Ruin.Chamber atrium = ruin.addChamber(1, 1, "Flooded Atrium",
+                "The library's great hall. A statue stands in the middle, surrounded by drifting "
+                + "pages, and something with a glowing lure moves between the columns.");
+        atrium.addFeature("statue",
+                "A robed mermaid holding an open book. Like the figure in the Coral Gate's mural, "
+                + "her face has been chiselled away.");
+        atrium.addFeature("columns",
+                "Black veins climb the columns, thickest on the side that faces the deep.", "column");
+        atrium.setCreature(new SeaCreature(new NameSet("corrupted anglerfish", "anglerfish", "fish"),
+                "A huge anglerfish with veins of black under its skin. Its lure gives off a sick green "
+                + "glow, and its teeth are as long as your fingers.", ANGLERFISH_HEALTH, ANGLERFISH_DAMAGE));
+        atrium.addItem(new Artifact(new NameSet("torn page", "page"),
+                "A page torn from a much older book, caught in the anglerfish's jaws.",
+                "'Ysolde would not die. She sealed herself below with the oldest records, and the "
+                + "Vault Guard swore to keep her there. But she is patient, and she is hungry.'"));
+
+        Ruin.Chamber study = ruin.addChamber(2, 2, "Collapsed Study",
+                "A private study, half buried where the ceiling came down. A bowl on the desk is "
+                + "overgrown with bright sea grapes.");
+        study.addFeature("bowl",
+                "Someone kept sea grapes growing here. The rot hasn't reached them yet.");
+        study.addFeature("rubble",
+                "Under the rubble you can see the corner of a desk and a broken chair.", "ceiling");
+        study.addItem(new HealingKelp(new NameSet("sea grapes", "grapes"),
+                "A cluster of glowing green sea grapes. Eating them would close your wounds.",
+                GRAPES_HEALING));
+
+        Ruin.Chamber bronzeDoor = ruin.addChamber(1, 2, "Bronze Door",
+                "A narrow hall that ends at a great bronze door. Scratches cover the metal, all on "
+                + "this side.");
+        bronzeDoor.addFeature("door",
+                "The door is stamped with an open book. There's a keyhole under it.", "keyhole");
+        bronzeDoor.addFeature("scratches",
+                "Claw marks, made by something trying to get IN.", "scratch");
+
+        Ruin.Chamber watch = ruin.addChamber(0, 2, "Captain's Watch",
+                "The guard post at the bottom of the library. Behind the post, a shaft drops straight "
+                + "down into blackness, and a cold current pulls toward it.");
+        watch.addFeature("shaft",
+                "The shaft goes down further than your lantern can reach. Black veins line it like "
+                + "roots.");
+        watch.setCreature(new CorruptedWarrior(new NameSet("captain of the vault guard", "captain"),
+                "The Captain of the Vault Guard, in armour gone green with age. The corruption has "
+                + "turned her eyes black. She stands between you and the shaft.",
+                CAPTAIN_HEALTH, CAPTAIN_DAMAGE,
+                "The captain drops her spear. \"We were meant to keep Ysolde sealed,\" she gasps. "
+                + "\"But she whispered to us through the stone... and one by one we listened. She "
+                + "feeds on our people to stay alive. Find what's left of her seal.\""));
+        bronzeDoor.sealExit(Direction.NORTH, BRONZE_SEAL);
+
+        ruin.setChapterEnd("*** CHAPTER TWO COMPLETE ***\n"
+                + "The library goes quiet. You know her name now: Ysolde, the First Archivist, who "
+                + "would rather drain her own people than die. The shaft behind the Captain's Watch "
+                + "leads down to the place she was sealed.");
+        ruin.setStart(foot);
         return ruin;
     }
 }
