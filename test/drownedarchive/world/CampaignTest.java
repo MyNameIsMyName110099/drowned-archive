@@ -87,11 +87,6 @@ class CampaignTest {
     }
 
     @Test
-    void secondRuinIsTheSunkenLibrary() {
-        assertEquals("The Sunken Library", campaign.get(1).getName());
-    }
-
-    @Test
     void everyChamberReachableFromItsRuinsStart() {
         for (Ruin ruin : campaign) {
             Set<Ruin.Chamber> visited = new HashSet<>();
@@ -186,6 +181,93 @@ class CampaignTest {
         String lastBlow = fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE, "sea grapes", "healing kelp");
         assertTrue(lastBlow.contains("CHAPTER TWO COMPLETE"), lastBlow);
         assertTrue(game.getOutcome() != Outcome.LOST);
+    }
+
+    // Finishes the library: beats the captain on the intended route, healing as needed.
+    static GameEngine playToTheArchive() {
+        GameEngine game = play(CORAL_GATE, LIBRARY_TO_CAPTAIN);
+        fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE, "sea grapes", "healing kelp");
+        return game;
+    }
+
+    // The Drowned Archive up to Ysolde: the broken seal, silverweed, the hammerhead and its portrait.
+    static final String[] ARCHIVE_TO_YSOLDE = {
+        "east", "take broken seal",
+        "north", "take silverweed",
+        "west", "attack hammerhead", "attack hammerhead", "take portrait",
+        "north", "west",
+    };
+
+    @Test
+    void campaignHasThreeRuinsInOrder() {
+        assertEquals(Arrays.asList("The Coral Gate", "The Sunken Library", "The Drowned Archive"),
+                Arrays.asList(campaign.get(0).getName(), campaign.get(1).getName(), campaign.get(2).getName()));
+        assertEquals(3, campaign.size());
+    }
+
+    @Test
+    void beatingTheCaptainLeadsDownIntoTheArchive() {
+        GameEngine game = playToTheArchive();
+        assertEquals(Outcome.PLAYING, game.getOutcome());
+        assertTrue(game.handle("look").contains("== Archive Gate =="));
+    }
+
+    @Test
+    void intendedRouteReachesYsoldeWithHealthInWindow() {
+        GameEngine game = playToTheArchive();
+        for (String command : ARCHIVE_TO_YSOLDE) {
+            game.handle(command);
+        }
+        assertTrue(game.handle("look").contains("Ysolde"), game.handle("look"));
+        int health = health(game);
+        assertTrue(health >= 12 && health <= 20, "health at Ysolde: " + health);
+    }
+
+    @Test
+    void fullWalkthroughWinsWithTheBetterEnding() {
+        GameEngine game = playToTheArchive();
+        for (String command : ARCHIVE_TO_YSOLDE) {
+            game.handle(command);
+        }
+        String lastBlow = fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE, "silverweed");
+        assertEquals(Outcome.WON, game.getOutcome(), lastBlow);
+        assertTrue(lastBlow.contains("THE END"), lastBlow);
+        assertTrue(lastBlow.contains("every clue"), lastBlow);
+    }
+
+    @Test
+    void missingAClueGivesTheNormalEnding() {
+        GameEngine game = playToTheArchive();
+        String[] skipTheShark = {"east", "take broken seal", "north", "take silverweed", "west", "north", "west"};
+        for (String command : skipTheShark) {
+            game.handle(command);
+        }
+        String lastBlow = fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE, "silverweed");
+        assertEquals(Outcome.WON, game.getOutcome(), lastBlow);
+        assertTrue(lastBlow.contains("THE END"), lastBlow);
+        assertFalse(lastBlow.contains("every clue"), lastBlow);
+    }
+
+    @Test
+    void ysoldeIsUnbeatableWithoutTheBrokenSeal() {
+        GameEngine game = playToTheArchive();
+        String[] noSeal = {"north", "east", "take silverweed", "west", "north", "west"};
+        for (String command : noSeal) {
+            game.handle(command);
+        }
+        fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE, "silverweed");
+        assertEquals(Outcome.LOST, game.getOutcome());
+    }
+
+    @Test
+    void ysoldeNeedsTheSilverweedToo() {
+        GameEngine game = playToTheArchive();
+        String[] noHealing = {"east", "take broken seal", "west", "north", "north", "west"};
+        for (String command : noHealing) {
+            game.handle(command);
+        }
+        fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE);
+        assertEquals(Outcome.LOST, game.getOutcome());
     }
 
     @Test

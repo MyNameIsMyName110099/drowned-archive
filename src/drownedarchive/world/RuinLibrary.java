@@ -4,6 +4,7 @@ import java.util.Arrays;
 import java.util.List;
 
 import drownedarchive.character.CorruptedWarrior;
+import drownedarchive.character.Mastermind;
 import drownedarchive.character.SeaCreature;
 import drownedarchive.item.Artifact;
 import drownedarchive.item.HealingKelp;
@@ -39,6 +40,16 @@ public final class RuinLibrary {
     static final int CAPTAIN_HEALTH = 30;
     static final int CAPTAIN_DAMAGE = 6;
 
+    // Drowned Archive balance. The player arrives at full health (20) with the blade, usually
+    // with no healing left. The hammerhead costs 4. Ysolde takes five blade hits and lands
+    // four (20), so even skipping the hammerhead the silverweed is needed, and without the
+    // broken seal her ward makes every blow miss. CampaignTest checks this.
+    static final int HAMMERHEAD_HEALTH = 12;
+    static final int HAMMERHEAD_DAMAGE = 4;
+    static final int SILVERWEED_HEALING = 8;
+    static final int YSOLDE_HEALTH = 30;
+    static final int YSOLDE_DAMAGE = 5;
+
     private static final String VAULT_SEAL = "coral-gate-vault";
     private static final String BRONZE_SEAL = "library-bronze-door";
 
@@ -48,7 +59,7 @@ public final class RuinLibrary {
 
     /* Every ruin, in the order the player dives through them. Built fresh on each call. */
     public static List<Ruin> campaign() {
-        return Arrays.asList(coralGate(), sunkenLibrary());
+        return Arrays.asList(coralGate(), sunkenLibrary(), drownedArchive());
     }
 
     /*
@@ -267,9 +278,8 @@ public final class RuinLibrary {
                 "The guard post at the bottom of the library. Behind the post, a shaft drops straight "
                 + "down into blackness, and a cold current pulls toward it.");
         watch.addFeature("shaft",
-                "The shaft goes down further than your lantern can reach. Black veins line it like "
-                + "roots.");
-        watch.setCreature(new CorruptedWarrior(new NameSet("captain of the vault guard", "captain"),
+                "The shaft goes down further than you can see. Black veins line it like roots.");
+        watch.setCreature(new CorruptedWarrior(new NameSet("Captain of the Vault Guard", "captain"),
                 "The Captain of the Vault Guard, in armour gone green with age. The corruption has "
                 + "turned her eyes black. She stands between you and the shaft.",
                 CAPTAIN_HEALTH, CAPTAIN_DAMAGE,
@@ -283,6 +293,111 @@ public final class RuinLibrary {
                 + "would rather drain her own people than die. The shaft behind the Captain's Watch "
                 + "leads down to the place she was sealed.");
         ruin.setStart(foot);
+        return ruin;
+    }
+
+    /*
+     * The last ruin, at the bottom of the shaft: the Deep Archive where Ysolde sealed herself.
+     * Her ward only breaks for someone carrying what's left of the seal that held her.
+     *
+     *   Ysolde's Sanctum (boss) | Hall of Names              | (rock)
+     *   (rock)                  | Black Spring (hammerhead)  | Tomb of the Keepers
+     *   Silent Gallery          | Archive Gate *             | Sealing Chamber
+     */
+    public static Ruin drownedArchive() {
+        Ruin ruin = new Ruin("The Drowned Archive", 3, 3);
+        ruin.setArrival("You let the current pull you down the shaft. It goes on far longer than "
+                + "it should, until the walls fall away and you drift into a vast, silent hall. No "
+                + "fish, no kelp, no light but your own. This is the Drowned Archive, the deepest "
+                + "place your people ever built.");
+
+        Ruin.Chamber gate = ruin.addChamber(2, 1, "Archive Gate",
+                "Two stone doors lie flat on the floor, blown outward from inside. Beyond them, black "
+                + "veins run along every wall, all flowing the same way: north, toward the heart of "
+                + "the archive.");
+        gate.addFeature("doors",
+                "The doors were sealed with a great carved seal. The seal is gone, cracked out of the "
+                + "stone, and the pieces were carried away.", "door", "seal marks");
+        gate.addFeature("veins",
+                "The veins are warm. Something at the end of them is alive.", "vein");
+
+        Ruin.Chamber gallery = ruin.addChamber(2, 0, "Silent Gallery",
+                "A long gallery of portraits carved in stone: every First Archivist, side by side. "
+                + "The last carving has been smashed so hard the wall is cracked.");
+        gallery.addFeature("portraits",
+                "Archivist after archivist, each one older than the last. Under every carving is the "
+                + "same oath: 'I will keep the records, and then I will let go.'", "carvings", "oath");
+        gallery.addFeature("crack",
+                "Behind the smashed carving, someone wrote in the stone with a claw: 'I will not let "
+                + "go.'", "wall");
+
+        Ruin.Chamber sealing = ruin.addChamber(2, 2, "Sealing Chamber",
+                "A round chamber with a pedestal in the middle. Whatever stood on it was smashed, and "
+                + "a pale half-disc of shell lies among the pieces.");
+        sealing.addFeature("pedestal",
+                "Words around the rim of the pedestal: 'What held her once can hold her again.'",
+                "rim", "words");
+        sealing.addItem(new Artifact(new NameSet("broken seal", "seal", "half-disc"),
+                "Half of a great seal of white shell. It's cold to the touch, and the black veins "
+                + "shrink away from it.",
+                "The Vault Guard didn't just guard Ysolde: they held her seal shut. Carry what's left "
+                + "of it and her ward will break against it."));
+
+        Ruin.Chamber tomb = ruin.addChamber(1, 2, "Tomb of the Keepers",
+                "Stone coffins line the walls, the resting places of the archivists. Silver weed grows "
+                + "over them, the only living thing you've seen down here.");
+        tomb.addFeature("coffins",
+                "Every coffin has been opened from the outside and is empty. The bodies were taken "
+                + "somewhere north.", "coffin");
+        tomb.addItem(new HealingKelp(new NameSet("silverweed", "weed"),
+                "A handful of silver weed that glows faintly. It grows where the corruption can't.",
+                SILVERWEED_HEALING));
+
+        Ruin.Chamber spring = ruin.addChamber(1, 1, "Black Spring",
+                "Thick black water bubbles up from a crack in the floor and runs into the veins. A "
+                + "hammerhead circles the spring, and a stone frame rests at the bottom.");
+        spring.addFeature("spring",
+                "This is where the corruption pours out into the sea. It rises from below, but "
+                + "something above it is drinking it in.", "water");
+        spring.setCreature(new SeaCreature(new NameSet("corrupted hammerhead", "hammerhead", "shark"),
+                "A hammerhead shark, its skin cracked and leaking black. It swims a tight circle "
+                + "around the spring as if guarding it.", HAMMERHEAD_HEALTH, HAMMERHEAD_DAMAGE));
+        spring.addItem(new Artifact(new NameSet("faded portrait", "portrait", "frame"),
+                "The last First Archivist's portrait, the one that was torn from the gallery wall. "
+                + "Her face is still there.",
+                "Ysolde's face: the same face scraped off every mural and statue in the city. Her "
+                + "people tried to forget her, so that no one would ever go looking for her."));
+
+        Ruin.Chamber names = ruin.addChamber(0, 1, "Hall of Names",
+                "Thousands of names are carved into the walls, every mermaid ever recorded. Fresh "
+                + "lines glow faintly green, more of them each moment.");
+        names.addFeature("names",
+                "The glowing names are the newest: your people, the ones who died this year. Next "
+                + "to each one, a line of black vein runs west.", "walls", "lines");
+
+        Ruin.Chamber sanctum = ruin.addChamber(0, 0, "Ysolde's Sanctum",
+                "Every black vein in the archive ends here, in a throne of fused coral and bone. On "
+                + "it sits a mermaid so old she is almost transparent.");
+        sanctum.addFeature("throne",
+                "The throne is built from the bones of the keepers taken from their tombs.",
+                "bones");
+        sanctum.setCreature(new Mastermind(new NameSet("First Archivist", "ysolde", "archivist"),
+                "Ysolde, the First Archivist. Black veins run from the walls into her skin. She "
+                + "smiles when she sees you. \"Another archivist,\" she says. \"You came all this way "
+                + "to remember me.\"",
+                YSOLDE_HEALTH, YSOLDE_DAMAGE,
+                "Ysolde's light flickers out. \"I only wanted... to be remembered,\" she whispers, and "
+                + "the throne crumbles under her.",
+                "broken seal",
+                "Your blow passes through Ysolde like smoke. \"Nothing you carry can touch me,\" she "
+                + "laughs."));
+
+        ruin.setChapterEnd("*** THE END ***\n"
+                + "One by one the black veins go dark. Far above, the coral of the Coral Gate turns "
+                + "pink again, and the kelp on the stair grows back green. You swim home with the "
+                + "truth: your people weren't dying of a sickness. They were being eaten by their "
+                + "own history. This time, you'll make sure it's written down.");
+        ruin.setStart(gate);
         return ruin;
     }
 }

@@ -39,6 +39,11 @@ public class GameEngine {
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
+    // The better ending, for a player who found every artifact on the way down.
+    private static final String EVERY_CLUE_EPILOGUE = "Because you found every clue, your journal "
+            + "holds the whole story: the oath, the seal, the Vault Guard who gave their lives to "
+            + "hold it. The city carves Ysolde's name back onto the walls, with the truth beside it, "
+            + "and the Vault Guard are honoured as heroes. Nothing will be forgotten again.";
     static final int CONSOLE_WIDTH = 80;
 
     private final CommandParser parser = new CommandParser();
@@ -326,6 +331,9 @@ public class GameEngine {
         if (expedition.isFinalRuin()) {
             outcome = Outcome.WON;
             LOG.info("Game won: defeated {} in {}", guardian.getName(), finished.getName());
+            if (expedition.totalClues() > 0 && player.getJournal().entries().size() >= expedition.totalClues()) {
+                return chapterEnd + "\n\n" + EVERY_CLUE_EPILOGUE;
+            }
             return chapterEnd;
         }
         expedition.advance();
@@ -347,7 +355,7 @@ public class GameEngine {
             text.append("You see: ").append(joinWords(chamber.items())).append(".\n");
         }
         if (chamber.creature().isPresent()) {
-            text.append("Danger: a ").append(chamber.creature().get().getName()).append(" is here!\n");
+            text.append("Danger: the ").append(chamber.creature().get().getName()).append(" is here!\n");
         }
         text.append("Exits: ").append(exitList(chamber)).append('.');
         return text.toString();
