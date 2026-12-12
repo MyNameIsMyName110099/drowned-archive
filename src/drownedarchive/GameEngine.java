@@ -22,6 +22,7 @@ import drownedarchive.command.CommandParser;
 import drownedarchive.command.InvalidCommandException;
 import drownedarchive.command.Verb;
 import drownedarchive.item.Item;
+import drownedarchive.item.Key;
 import drownedarchive.world.Direction;
 import drownedarchive.world.Ruin;
 
@@ -106,10 +107,11 @@ public class GameEngine {
         }
         switch (command.getVerb()) {
             case SWIM:    return swim(command.getNoun());
-            case LOOK:    return command.hasNoun() ? examine(command.getNoun()) : describe(player.getLocation());
+            case LOOK:    return command.hasNoun() ? lookAt(command.getNoun()) : describe(player.getLocation());
             case EXAMINE: return examine(command.getNoun());
             case TAKE:    return take(command.getNoun());
             case USE:     return use(command.getNoun());
+            case OPEN:    return open();
             case ATTACK:  return attack(command.getNoun());
             case INVENTORY: return inventory();
             case JOURNAL: return journal();
@@ -134,6 +136,39 @@ public class GameEngine {
         }
         player.moveTo(next.get());
         return describe(next.get());
+    }
+
+    // "look north" peeks that way without swimming; "look mural" examines the mural.
+    private String lookAt(String thing) {
+        Optional<Direction> direction = Direction.fromWord(thing);
+        if (!direction.isPresent()) {
+            return examine(thing);
+        }
+        Ruin.Chamber here = player.getLocation();
+        String view;
+        if (here.isSealed(direction.get())) {
+            view = "a sealed door";
+        } else {
+            view = here.neighbour(direction.get()).map(Ruin.Chamber::getTitle).orElse("solid rock");
+        }
+        return "To the " + direction.get() + ": " + view + ".";
+    }
+
+    /*
+     * "open door" is another way to say "use key": it finds a carried key that fits a door
+     * here. Which noun was typed doesn't matter, as a chamber has at most one kind of door.
+     */
+    private String open() {
+        Ruin.Chamber here = player.getLocation();
+        if (!here.hasAnySeal()) {
+            return "There's nothing here to open.";
+        }
+        for (Item item : player.getInventory().items()) {
+            if (item instanceof Key && ((Key) item).fits(here)) {
+                return item.use(player, here);
+            }
+        }
+        return "It's sealed tight. You'll need the right key.";
     }
 
     // Things in the room come before things in your bag, the same order you'd look.

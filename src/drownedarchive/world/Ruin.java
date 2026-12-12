@@ -271,6 +271,14 @@ public class Ruin {
             return seals.containsKey(direction);
         }
 
+        public boolean hasSeal(String sealId) {
+            return seals.containsValue(sealId);
+        }
+
+        public boolean hasAnySeal() {
+            return !seals.isEmpty();
+        }
+
         /* Opens the seal with this id, if there is one here, and says which way it was. */
         public Optional<Direction> unseal(String sealId) {
             for (Map.Entry<Direction, String> seal : seals.entrySet()) {
