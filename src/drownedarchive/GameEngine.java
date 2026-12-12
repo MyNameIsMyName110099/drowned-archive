@@ -39,11 +39,6 @@ public class GameEngine {
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
-    // The better ending, for a player who found every artifact on the way down.
-    private static final String EVERY_CLUE_EPILOGUE = "Because you found every clue, your journal "
-            + "holds the whole story: the oath, the seal, the Vault Guard who gave their lives to "
-            + "hold it. The city carves Ysolde's name back onto the walls, with the truth beside it, "
-            + "and the Vault Guard are honoured as heroes. Nothing will be forgotten again.";
     static final int CONSOLE_WIDTH = 80;
 
     private final CommandParser parser = new CommandParser();
@@ -56,7 +51,7 @@ public class GameEngine {
         this(() -> Collections.singletonList(ruin));
     }
 
-    /* The world is built here, from the supplier, so a game always starts from fresh ruins. */
+    /* The supplier builds the ruins, so a supplier that makes new ones gives a fresh game. */
     public GameEngine(Supplier<List<Ruin>> world) {
         this.expedition = new Expedition(Objects.requireNonNull(world, "world").get());
         this.player = expedition.getPlayer();
@@ -279,8 +274,9 @@ public class GameEngine {
     }
 
     /*
-     * One round of a fight: you hit first, and the creature hits back only if it's still
-     * alive. Beating the ruin's guardian wins; running out of health loses.
+     * One round of a fight: you swing first (a ward can make the blow pass through), and the
+     * creature hits back only if it's still alive. A guardian's fall ends its ruin: on to the
+     * next one, or the win in the last. Running out of health loses.
      */
     private String attack(String target) {
         Ruin.Chamber here = player.getLocation();
@@ -331,8 +327,10 @@ public class GameEngine {
         if (expedition.isFinalRuin()) {
             outcome = Outcome.WON;
             LOG.info("Game won: defeated {} in {}", guardian.getName(), finished.getName());
-            if (expedition.totalClues() > 0 && player.getJournal().entries().size() >= expedition.totalClues()) {
-                return chapterEnd + "\n\n" + EVERY_CLUE_EPILOGUE;
+            boolean everyClue = expedition.totalClues() > 0
+                    && player.getJournal().entries().size() >= expedition.totalClues();
+            if (everyClue && finished.getEveryClueEnding().isPresent()) {
+                return chapterEnd + "\n\n" + finished.getEveryClueEnding().get();
             }
             return chapterEnd;
         }

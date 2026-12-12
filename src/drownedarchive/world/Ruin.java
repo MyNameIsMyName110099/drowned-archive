@@ -26,6 +26,7 @@ public class Ruin {
     private Chamber start;
     private String chapterEnd;
     private String arrival;
+    private String everyClueEnding;
 
     public Ruin(String name, int rows, int cols) {
         if (rows <= 0 || cols <= 0) {
@@ -93,8 +94,16 @@ public class Ruin {
         return Optional.ofNullable(arrival);
     }
 
-    public boolean hasGuardian() {
-        return !guardians().isEmpty();
+    /* Added after the last ruin's chapter end for a player who found every artifact. */
+    public void setEveryClueEnding(String text) {
+        if (everyClueEnding != null) {
+            throw new IllegalStateException(name + " already has an every-clue ending");
+        }
+        everyClueEnding = requireText(text, "every-clue ending for " + name);
+    }
+
+    public Optional<String> getEveryClueEnding() {
+        return Optional.ofNullable(everyClueEnding);
     }
 
     /* The bosses in this ruin that are still alive. A finished ruin has none. */

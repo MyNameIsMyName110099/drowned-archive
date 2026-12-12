@@ -259,10 +259,12 @@ class CampaignTest {
         assertEquals(Outcome.LOST, game.getOutcome());
     }
 
+    // Skipping the hammerhead (and its clue) is enough to beat her unhealed; fighting it is not.
     @Test
-    void ysoldeNeedsTheSilverweedToo() {
+    void afterTheHammerheadYsoldeNeedsTheSilverweed() {
         GameEngine game = playToTheArchive();
-        String[] noHealing = {"east", "take broken seal", "west", "north", "north", "west"};
+        String[] noHealing = {"east", "take broken seal", "west", "north",
+            "attack hammerhead", "attack hammerhead", "north", "west"};
         for (String command : noHealing) {
             game.handle(command);
         }
@@ -271,14 +273,49 @@ class CampaignTest {
     }
 
     @Test
-    void fightingTheCaptainWithOnlyTheTridentLoses() {
+    void fightingTheCaptainWithTheTridentAndNoHealingLoses() {
         String[] withoutBlade = {
             "west", "take bronze key",
-            "east", "east", "take sea grapes",
-            "north", "open door", "north",
+            "north", "north", "take ledger",
+            "south", "east", "attack anglerfish", "attack anglerfish", "attack anglerfish",
+            "south", "east", "north", "open door", "north",
         };
         GameEngine game = play(CORAL_GATE, withoutBlade);
-        fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE, "sea grapes", "healing kelp");
+        fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE);
         assertEquals(Outcome.LOST, game.getOutcome());
+    }
+
+    /*
+     * There's no way back up to an earlier ruin, so a player who eats every heal at the worst
+     * moment (as soon as they're hurt, wasting most of it) must still be able to win. Otherwise
+     * a run could be lost long before the player can tell.
+     */
+    @Test
+    void wastingEveryHealStillLeavesTheBossesWinnable() {
+        String[] coralGateEatingKelpEarly = CORAL_GATE.clone();
+        coralGateEatingKelpEarly[17] = "use healing kelp";
+        String[] libraryEatingGrapesEarly = {
+            "west", "take bronze key", "north", "take coral blade",
+            "east", "south", "east", "take sea grapes",
+            "west", "north", "attack anglerfish", "attack anglerfish", "use sea grapes",
+            "south", "east", "north", "open door", "north",
+        };
+        GameEngine game = play(coralGateEatingKelpEarly, new String[] {"attack warrior"});
+        assertTrue(game.handle("look").contains("Foot of the Stair"), "the Coral Gate wasn't finished");
+        for (String command : libraryEatingGrapesEarly) {
+            game.handle(command);
+        }
+        fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE);
+        assertTrue(game.handle("look").contains("== Archive Gate =="), "lost to the captain");
+        String[] archiveEatingSilverweedEarly = {
+            "north", "east", "take silverweed", "south", "take broken seal",
+            "west", "north", "attack hammerhead", "attack hammerhead", "use silverweed",
+            "north", "west",
+        };
+        for (String command : archiveEatingSilverweedEarly) {
+            game.handle(command);
+        }
+        fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE);
+        assertEquals(Outcome.WON, game.getOutcome());
     }
 }

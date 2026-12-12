@@ -81,9 +81,10 @@ public class Expedition {
             if (guardians.size() > 1) {
                 throw new IllegalArgumentException(ruin.getName() + " has more than one boss");
             }
-            boolean last = i == ruins.size() - 1;
-            if (!last && guardians.isEmpty()) {
-                throw new IllegalArgumentException(ruin.getName() + " has no boss, so the player could never leave it");
+            // A lone ruin may have no boss (a place to wander); in a longer run every ruin needs
+            // one, as a boss's fall is the only way out of a ruin and the only way to win.
+            if (ruins.size() > 1 && guardians.isEmpty()) {
+                throw new IllegalArgumentException(ruin.getName() + " has no boss, so it could never be finished");
             }
             if (!guardians.isEmpty() && !ruin.getChapterEnd().isPresent()) {
                 throw new IllegalArgumentException(ruin.getName() + " has a boss but no chapter end to show");

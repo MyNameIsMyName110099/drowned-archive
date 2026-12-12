@@ -331,9 +331,18 @@ class RuinTest {
 
     @Test
     void guardianIsFoundAnywhereInTheRuin() {
-        assertFalse(ruin.hasGuardian());
-        yard.setCreature(new CorruptedWarrior(new NameSet("warrior"),
-                "A warrior.", 8, 5, "Her last words."));
-        assertTrue(ruin.hasGuardian());
+        assertTrue(ruin.guardians().isEmpty());
+        CorruptedWarrior warrior = new CorruptedWarrior(new NameSet("warrior"), "A warrior.", 8, 5, "Her last words.");
+        yard.setCreature(warrior);
+        assertEquals(Arrays.asList(warrior), ruin.guardians());
+    }
+
+    @Test
+    void everyClueEndingIsOptionalAndSetOnce() {
+        assertFalse(ruin.getEveryClueEnding().isPresent());
+        ruin.setEveryClueEnding("You found it all.");
+        assertEquals(Optional.of("You found it all."), ruin.getEveryClueEnding());
+        assertThrows(IllegalStateException.class, () -> ruin.setEveryClueEnding("Again."));
+        assertThrows(IllegalArgumentException.class, () -> new Ruin("Other", 1, 1).setEveryClueEnding(" "));
     }
 }

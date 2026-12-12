@@ -30,28 +30,31 @@ public final class RuinLibrary {
 
     // Sunken Library balance. The player arrives at full health (20) with the trident, and
     // usually the Coral Gate's kelp. The blade kills the anglerfish in two hits (taking 3)
-    // and the captain in five (taking 24), so the route needs at least one of the two heals.
-    // With only the trident, the captain lands 7 hits (42): more than full health plus both
-    // heals (36), even if the anglerfish is skipped. CampaignTest checks this.
+    // and the captain in four (taking 15). There's no way back up, so that must be survivable
+    // even on 17 health with every heal already eaten. With the trident and no healing, the
+    // captain lands 5 hits (25) and wins. CampaignTest checks this.
     static final int BLADE_DAMAGE = 6;
     static final int GRAPES_HEALING = 8;
     static final int ANGLERFISH_HEALTH = 12;
     static final int ANGLERFISH_DAMAGE = 3;
-    static final int CAPTAIN_HEALTH = 30;
-    static final int CAPTAIN_DAMAGE = 6;
+    static final int CAPTAIN_HEALTH = 24;
+    static final int CAPTAIN_DAMAGE = 5;
 
     // Drowned Archive balance. The player arrives at full health (20) with the blade, usually
     // with no healing left. The hammerhead costs 4. Ysolde takes five blade hits and lands
-    // four (20), so even skipping the hammerhead the silverweed is needed, and without the
-    // broken seal her ward makes every blow miss. CampaignTest checks this.
+    // four (16): after fighting the hammerhead that needs the silverweed, and eating it early
+    // (back up to 20) is still enough. Without the broken seal her ward makes every blow miss.
+    // CampaignTest checks this.
     static final int HAMMERHEAD_HEALTH = 12;
     static final int HAMMERHEAD_DAMAGE = 4;
     static final int SILVERWEED_HEALING = 8;
     static final int YSOLDE_HEALTH = 30;
-    static final int YSOLDE_DAMAGE = 5;
+    static final int YSOLDE_DAMAGE = 4;
 
     private static final String VAULT_SEAL = "coral-gate-vault";
     private static final String BRONZE_SEAL = "library-bronze-door";
+    // The artifact whose name breaks Ysolde's ward; used for both, so they can't drift apart.
+    private static final String WARD_BREAKER = "broken seal";
 
     private RuinLibrary() {
         // only static builders, no objects
@@ -337,7 +340,7 @@ public final class RuinLibrary {
         sealing.addFeature("pedestal",
                 "Words around the rim of the pedestal: 'What held her once can hold her again.'",
                 "rim", "words");
-        sealing.addItem(new Artifact(new NameSet("broken seal", "seal", "half-disc"),
+        sealing.addItem(new Artifact(new NameSet(WARD_BREAKER, "seal", "half-disc"),
                 "Half of a great seal of white shell. It's cold to the touch, and the black veins "
                 + "shrink away from it.",
                 "The Vault Guard didn't just guard Ysolde: they held her seal shut. Carry what's left "
@@ -388,7 +391,7 @@ public final class RuinLibrary {
                 YSOLDE_HEALTH, YSOLDE_DAMAGE,
                 "Ysolde's light flickers out. \"I only wanted... to be remembered,\" she whispers, and "
                 + "the throne crumbles under her.",
-                "broken seal",
+                WARD_BREAKER,
                 "Your blow passes through Ysolde like smoke. \"Nothing you carry can touch me,\" she "
                 + "laughs."));
 
@@ -397,6 +400,10 @@ public final class RuinLibrary {
                 + "pink again, and the kelp on the stair grows back green. You swim home with the "
                 + "truth: your people weren't dying of a sickness. They were being eaten by their "
                 + "own history. This time, you'll make sure it's written down.");
+        ruin.setEveryClueEnding("Because you found every clue, your journal holds the whole story: "
+                + "the oath, the seal, the Vault Guard who gave their lives to hold it. The city "
+                + "carves Ysolde's name back onto the walls, with the truth beside it, and the Vault "
+                + "Guard are honoured as heroes. Nothing will be forgotten again.");
         ruin.setStart(gate);
         return ruin;
     }

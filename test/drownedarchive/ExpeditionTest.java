@@ -44,7 +44,7 @@ class ExpeditionTest {
     }
 
     private final Ruin first = withBoss(ruin("First"));
-    private final Ruin second = ruin("Second");
+    private final Ruin second = withBoss(ruin("Second"));
     private final Expedition expedition = new Expedition(Arrays.asList(first, second));
 
     @Test
@@ -140,6 +140,12 @@ class ExpeditionTest {
     @Test
     void ruinBeforeTheLastNeedsABoss() {
         assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(ruin("Bossless"), second)));
+    }
+
+    // Only the last boss's fall wins, so a run of several ruins must end with one.
+    @Test
+    void lastOfSeveralRuinsNeedsABoss() {
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(first, ruin("Bossless End"))));
     }
 
     @Test
