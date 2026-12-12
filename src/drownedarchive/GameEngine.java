@@ -4,8 +4,11 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -32,29 +35,31 @@ public class GameEngine {
 
     private static final String PROMPT = "> ";
     private static final String GOODBYE = "You swim back toward the surface. The answers will have to wait.";
-    private static final String WIN_ENDING = "*** CHAPTER ONE COMPLETE ***\n"
-            + "The black veins in the coral fade as you swim back through the ruin. The corruption "
-            + "came from somewhere deeper, and now you know where to look.\n"
-            + "To be continued...";
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
     static final int CONSOLE_WIDTH = 80;
 
     private final CommandParser parser = new CommandParser();
-    private final Ruin ruin;
+    private final Expedition expedition;
     private final Player player;
     private Outcome outcome = Outcome.PLAYING;
 
+    /* A game of just one ruin, which is then also the last. Handy for tests. */
     public GameEngine(Ruin ruin) {
-        this.ruin = ruin;
-        this.player = new Player(ruin.getStart());
+        this(() -> Collections.singletonList(ruin));
+    }
+
+    /* The world is built here, from the supplier, so a game always starts from fresh ruins. */
+    public GameEngine(Supplier<List<Ruin>> world) {
+        this.expedition = new Expedition(Objects.requireNonNull(world, "world").get());
+        this.player = expedition.getPlayer();
     }
 
     public String intro() {
         return "THE DROWNED ARCHIVE\n\n"
                 + "Your people are dying, and no one can say why. As the city's archaeologist, you "
-                + "have come to the ruins of " + ruin.getName() + " to search for answers.\n"
+                + "have come to the ruins of " + expedition.currentRuin().getName() + " to search for answers.\n"
                 + "(Type 'help' at any time to see what you can do.)\n\n"
                 + describe(player.getLocation());
     }
@@ -248,9 +253,7 @@ public class GameEngine {
             here.removeCreature();
             text.append('\n').append(creature.defeatText());
             if (creature.isRuinGuardian()) {
-                outcome = Outcome.WON;
-                LOG.info("Game won: defeated {} in {}", creature.getName(), ruin.getName());
-                text.append("\n\n").append(WIN_ENDING);
+                text.append("\n\n").append(finishRuin(creature));
             }
             return text.toString();
         }
@@ -262,10 +265,31 @@ public class GameEngine {
                 .append('/').append(player.getMaxHealth()).append(')');
         if (!player.isAlive()) {
             outcome = Outcome.LOST;
-            LOG.info("Game lost: killed by {} in {}", creature.getName(), ruin.getName());
+            LOG.info("Game lost: killed by {} in {}", creature.getName(), expedition.currentRuin().getName());
             text.append("\n\n").append(LOSE_ENDING);
         }
         return text.toString();
+    }
+
+    /*
+     * The ruin's boss has fallen: show how the chapter ends, then either win (last ruin) or
+     * take the player down into the next ruin.
+     */
+    private String finishRuin(Creature guardian) {
+        Ruin finished = expedition.currentRuin();
+        // Expedition refuses a ruin with a boss and no chapter end, so this is always there.
+        String chapterEnd = finished.getChapterEnd().get();
+        if (expedition.isFinalRuin()) {
+            outcome = Outcome.WON;
+            LOG.info("Game won: defeated {} in {}", guardian.getName(), finished.getName());
+            return chapterEnd;
+        }
+        expedition.advance();
+        Ruin next = expedition.currentRuin();
+        LOG.info("Finished {}; moved on to {}", finished.getName(), next.getName());
+        StringBuilder text = new StringBuilder(chapterEnd).append("\n\n");
+        next.getArrival().ifPresent(arrival -> text.append(arrival).append("\n\n"));
+        return text.append(describe(player.getLocation())).toString();
     }
 
     private String describe(Ruin.Chamber chamber) {

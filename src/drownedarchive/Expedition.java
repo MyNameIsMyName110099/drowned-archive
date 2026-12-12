@@ -29,6 +29,9 @@ public class Expedition {
         }
         for (Ruin ruin : copy) {
             Objects.requireNonNull(ruin, "ruin");
+            if (ruin.hasGuardian() && !ruin.getChapterEnd().isPresent()) {
+                throw new IllegalArgumentException(ruin.getName() + " has a boss but no chapter end to show");
+            }
         }
         this.ruins = Collections.unmodifiableList(copy);
         this.totalClues = countClues(copy);

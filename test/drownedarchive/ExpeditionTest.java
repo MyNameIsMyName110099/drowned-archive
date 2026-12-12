@@ -13,8 +13,10 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import drownedarchive.character.CorruptedWarrior;
 import drownedarchive.item.Artifact;
 import drownedarchive.item.HealingKelp;
+import drownedarchive.world.Direction;
 import drownedarchive.world.NameSet;
 import drownedarchive.world.Ruin;
 
@@ -109,5 +111,15 @@ class ExpeditionTest {
         Expedition withClue = new Expedition(Arrays.asList(first, second));
         withClue.getPlayer().take(first.getStart().takeItem("tablet").get());
         assertEquals(1, withClue.totalClues());
+    }
+
+    // Beating a boss shows the ruin's chapter end, so a boss with no ending to show is a content bug.
+    @Test
+    void ruinWithAGuardianNeedsAChapterEnd() {
+        first.getStart().neighbour(Direction.EAST).get().setCreature(new CorruptedWarrior(
+                new NameSet("warrior"), "A warrior.", 8, 5, "Her last words."));
+        assertThrows(IllegalArgumentException.class, () -> new Expedition(Arrays.asList(first, second)));
+        first.setChapterEnd("The first ruin is behind you.");
+        new Expedition(Arrays.asList(first, second));
     }
 }

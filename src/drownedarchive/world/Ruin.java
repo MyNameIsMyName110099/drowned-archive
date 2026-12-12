@@ -24,6 +24,8 @@ public class Ruin {
     private final String name;
     private final Chamber[][] chambers;
     private Chamber start;
+    private String chapterEnd;
+    private String arrival;
 
     public Ruin(String name, int rows, int cols) {
         if (rows <= 0 || cols <= 0) {
@@ -65,6 +67,39 @@ public class Ruin {
             throw new IllegalStateException(name + " has no starting chamber");
         }
         return start;
+    }
+
+    /* What the game says once this ruin's boss falls. For the last ruin, this is the ending. */
+    public void setChapterEnd(String text) {
+        if (chapterEnd != null) {
+            throw new IllegalStateException(name + " already has a chapter end");
+        }
+        chapterEnd = requireText(text, "chapter end for " + name);
+    }
+
+    public Optional<String> getChapterEnd() {
+        return Optional.ofNullable(chapterEnd);
+    }
+
+    /* What the game says as the player arrives from the ruin before. The first ruin has the intro instead. */
+    public void setArrival(String text) {
+        if (arrival != null) {
+            throw new IllegalStateException(name + " already has an arrival");
+        }
+        arrival = requireText(text, "arrival for " + name);
+    }
+
+    public Optional<String> getArrival() {
+        return Optional.ofNullable(arrival);
+    }
+
+    public boolean hasGuardian() {
+        for (Chamber chamber : allChambers()) {
+            if (chamber.creature().isPresent() && chamber.creature().get().isRuinGuardian()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /* Every chamber in the ruin, row by row. Handy for checking the map is complete. */

@@ -40,6 +40,7 @@ class GameEngineCombatTest {
         Ruin.Chamber gate = ruin.addChamber(1, 0, "Gate", "A broken gate.");
         gate.addItem(new Weapon(new NameSet("trident"), "A trident.", 4));
         ruin.setStart(gate);
+        ruin.setChapterEnd("*** CHAPTER ONE COMPLETE ***");
         game = new GameEngine(ruin);
     }
 

@@ -136,6 +136,10 @@ public final class RuinLibrary {
                 + "let it reach the city.\" Then she is still."));
         vault.sealExit(Direction.EAST, VAULT_SEAL);
 
+        ruin.setChapterEnd("*** CHAPTER ONE COMPLETE ***\n"
+                + "The black veins in the coral fade as you swim back through the ruin. The corruption "
+                + "came from somewhere deeper, and now you know where to look.\n"
+                + "To be continued...");
         ruin.setStart(gate);
         return ruin;
     }
