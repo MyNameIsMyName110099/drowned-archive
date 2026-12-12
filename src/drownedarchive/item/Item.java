@@ -93,7 +93,7 @@ public abstract class Item implements Comparable<Item> {
      * @throws NullPointerException if {@code other} is null
      */
     @Override
-    public int compareTo(Item other) {
+    public final int compareTo(Item other) {
         int ignoringCase = String.CASE_INSENSITIVE_ORDER.compare(getName(), other.getName());
         return ignoringCase != 0 ? ignoringCase : getName().compareTo(other.getName());
     }

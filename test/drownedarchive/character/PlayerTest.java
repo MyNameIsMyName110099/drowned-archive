@@ -62,6 +62,15 @@ class PlayerTest {
         assertEquals(4, player.attackDamage());
     }
 
+    // The axe hits hardest but the trident is last A-Z, so only a damage order picks the axe.
+    @Test
+    void picksStrongestWeaponByDamageNotByName() {
+        Player player = new Player(left);
+        player.take(new Weapon(new NameSet("axe"), "An axe.", 5));
+        player.take(new Weapon(new NameSet("trident"), "A trident.", 4));
+        assertEquals(5, player.attackDamage());
+    }
+
     @Test
     void fightsUnarmedCarryingOnlyNonWeapons() {
         Player player = new Player(left);
