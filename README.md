@@ -38,7 +38,7 @@ something in the dark hurts you on every swim. The intended route uses well unde
 - Before a boss, make sure you're carrying your strongest weapon and some healing.
 - `look north` (or any direction) is free: it never uses lantern light.
 - A boss that seems impossible to hurt probably needs something from elsewhere in its ruin.
-- Save before a big fight. `load` takes you back.
+- Save before a big fight. If you lose, start the game again and type `load`.
 
 ## How to play
 | Command | What it does |
@@ -84,7 +84,7 @@ leaves your current game alone. Saves are written to a temporary file and then m
 place, so a failed save never breaks the old one. The `saves/` folder isn't committed.
 
 ## Tests
-379 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
+382 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
 folder > Run As > JUnit Test.
 
 ## Project structure

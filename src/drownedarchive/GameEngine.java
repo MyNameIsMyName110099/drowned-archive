@@ -51,7 +51,8 @@ public class GameEngine {
 
     private static final String CANT_SAVE = "This game can't be saved.";
     private static final String DAMAGED_SAVE = "The saved game is damaged and can't be loaded.";
-    // Commands that don't change the game (or are about saving it) aren't part of a save.
+    // Commands about the session itself aren't part of a save. Everything else that parses is
+    // recorded, including look and inventory: replaying them is harmless and keeps the rule simple.
     private static final Set<Verb> NOT_SAVED = EnumSet.of(Verb.SAVE, Verb.LOAD, Verb.HELP, Verb.QUIT);
 
     private final CommandParser parser = new CommandParser();

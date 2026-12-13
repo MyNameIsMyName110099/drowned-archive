@@ -14,6 +14,10 @@ import drownedarchive.world.Ruin;
  * and at a quarter, and once it goes out the dark starts to hurt.
  */
 public class Glowlantern extends Item {
+    // The lantern warns when its light falls to these fractions of what it started with.
+    private static final int HALF = 2;
+    private static final int QUARTER = 4;
+
     private final Duration startingLight;
     private final Duration perSwim;
     private Duration remaining;
@@ -43,10 +47,10 @@ public class Glowlantern extends Item {
         if (!hasLight()) {
             return Optional.of("Your " + getName() + " gutters and goes out. The dark closes in.");
         }
-        if (crossed(before, startingLight.dividedBy(4))) {
+        if (crossed(before, startingLight.dividedBy(QUARTER))) {
             return Optional.of("Your " + getName() + " dims to a flicker: " + format(remaining) + " of light left.");
         }
-        if (crossed(before, startingLight.dividedBy(2))) {
+        if (crossed(before, startingLight.dividedBy(HALF))) {
             return Optional.of("Your " + getName() + " dims: " + format(remaining) + " of light left.");
         }
         return Optional.empty();
