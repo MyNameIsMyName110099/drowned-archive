@@ -85,7 +85,7 @@ leaves your current game alone. Saves are written to a temporary file and then m
 place, so a failed save never breaks the old one. The `saves/` folder isn't committed.
 
 ## Tests
-390 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
+392 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
 folder > Run As > JUnit Test.
 
 ## Project structure

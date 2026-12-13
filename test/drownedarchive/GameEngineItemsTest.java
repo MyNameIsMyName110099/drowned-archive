@@ -248,8 +248,25 @@ class GameEngineItemsTest {
         game.handle("north");
         game.handle("east");
         game.handle("open door");
-        assertTrue(game.handle("close door").contains("leave the door open"));
+        assertTrue(game.handle("close door").contains("worth keeping open"));
         assertTrue(game.handle("east").contains("== Inner =="));
+    }
+
+    @Test
+    void closeDoorOnTheFarSideOfAnOpenedDoorLeavesItOpen() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        game.handle("open door");
+        game.handle("east");
+        assertTrue(game.handle("close door").contains("worth keeping open"));
+    }
+
+    @Test
+    void closeDoorsMeansTheSameAsCloseDoor() {
+        game.handle("north");
+        game.handle("east");
+        assertEquals("It's already sealed shut.", game.handle("close doors"));
     }
 
     @Test

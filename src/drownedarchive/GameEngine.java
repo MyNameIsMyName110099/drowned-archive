@@ -236,7 +236,7 @@ public class GameEngine {
     }
 
     private static boolean isDoor(String thing) {
-        return thing.matches(".*\\bdoor\\b.*");
+        return thing.matches(".*\\bdoors?\\b.*");
     }
 
     /*
@@ -245,17 +245,15 @@ public class GameEngine {
      */
     private String close(String thing) {
         Ruin.Chamber here = player.getLocation();
-        if (isDoor(thing) && here.hasAnySeal()) {
-            return "It's already sealed shut.";
+        if (isDoor(thing)) {
+            return here.hasAnySeal() ? "It's already sealed shut."
+                    : "You leave it be. Down here, a way out is worth keeping open.";
         }
         boolean isHere = here.feature(thing).isPresent() || here.findItem(thing).isPresent()
                 || player.getInventory().find(thing).isPresent()
                 || here.creature().filter(creature -> creature.matches(thing)).isPresent();
         if (!isHere) {
             return "There's no \"" + thing + "\" here to close.";
-        }
-        if (isDoor(thing)) {
-            return "You leave the door open. You may need to swim back this way.";
         }
         return "You can't close the " + thing + ".";
     }
