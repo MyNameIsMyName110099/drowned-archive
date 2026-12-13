@@ -150,6 +150,7 @@ public class GameEngine {
             case TAKE:    return take(command.getNoun());
             case USE:     return use(command.getNoun());
             case OPEN:    return open(command.getNoun());
+            case CLOSE:   return close(command.getNoun());
             case ATTACK:  return attack(command.getNoun());
             case INVENTORY: return inventory();
             case JOURNAL: return journal();
@@ -234,6 +235,29 @@ public class GameEngine {
         return "To the " + direction.get() + ": " + view + ".";
     }
 
+    private static boolean isDoor(String thing) {
+        return thing.matches(".*\\bdoors?\\b.*");
+    }
+
+    /*
+     * Nothing in the ruins needs closing, and shutting a door you came through could trap
+     * you, so "close" only ever explains why not. It never changes the game.
+     */
+    private String close(String thing) {
+        Ruin.Chamber here = player.getLocation();
+        if (isDoor(thing)) {
+            return here.hasAnySeal() ? "It's already sealed shut."
+                    : "You leave it be. Down here, a way out is worth keeping open.";
+        }
+        boolean isHere = here.feature(thing).isPresent() || here.findItem(thing).isPresent()
+                || player.getInventory().find(thing).isPresent()
+                || here.creature().filter(creature -> creature.matches(thing)).isPresent();
+        if (!isHere) {
+            return "There's no \"" + thing + "\" here to close.";
+        }
+        return "You can't close the " + thing + ".";
+    }
+
     /*
      * "open door" is another way to say "use key": it finds a carried key that fits a door
      * here. Only doors open, so "open chest" can't use up a key by accident.
@@ -243,7 +267,7 @@ public class GameEngine {
         if (!here.hasAnySeal()) {
             return "There's nothing here to open.";
         }
-        if (!thing.matches(".*\\bdoor\\b.*")) {
+        if (!isDoor(thing)) {
             return "You can't open the " + thing + ".";
         }
         for (Item item : player.getInventory().items()) {

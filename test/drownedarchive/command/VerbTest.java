@@ -58,4 +58,10 @@ class VerbTest {
             assertFalse(verb.getHelpText().isEmpty(), verb + " has no help text");
         }
     }
+
+    @Test
+    void closeAndShutMeanClose() {
+        assertEquals(Optional.of(Verb.CLOSE), Verb.fromWord("close"));
+        assertEquals(Optional.of(Verb.CLOSE), Verb.fromWord("shut"));
+    }
 }

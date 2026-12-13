@@ -334,7 +334,7 @@ public final class RuinLibrary {
                 + "stone, and the pieces were carried away.", "door", "seal marks");
         gate.addFeature("veins",
                 "The veins are warm. Something at the end of them is alive.", "vein");
-        gate.addItem(new Glowlantern(new NameSet("glowlantern", "lantern", "glow lantern"),
+        gate.addItem(new Glowlantern(new NameSet("glowlantern", "lantern", "glow lantern", "torch"),
                 "An archivist's lantern of glowing coral, still faintly lit. It burns slowly, but it "
                 + "won't burn forever. Every swim through the dark uses some of its light.",
                 LANTERN_LIGHT, LANTERN_PER_SWIM));

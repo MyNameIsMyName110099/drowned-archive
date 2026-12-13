@@ -234,4 +234,59 @@ class GameEngineItemsTest {
         assertEquals("There's nothing here to open.", game.handle("open chest"));
         assertTrue(game.handle("inventory").contains("shell key"));
     }
+
+    @Test
+    void closeSealedDoorSaysItsAlreadyShut() {
+        game.handle("north");
+        game.handle("east");
+        assertEquals("It's already sealed shut.", game.handle("close door"));
+    }
+
+    @Test
+    void closeOpenedDoorLeavesTheWayOpen() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        game.handle("open door");
+        assertTrue(game.handle("close door").contains("worth keeping open"));
+        assertTrue(game.handle("east").contains("== Inner =="));
+    }
+
+    @Test
+    void closeDoorOnTheFarSideOfAnOpenedDoorLeavesItOpen() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        game.handle("open door");
+        game.handle("east");
+        assertTrue(game.handle("close door").contains("worth keeping open"));
+    }
+
+    @Test
+    void closeDoorsMeansTheSameAsCloseDoor() {
+        game.handle("north");
+        game.handle("east");
+        assertEquals("It's already sealed shut.", game.handle("close doors"));
+    }
+
+    @Test
+    void closeSomethingHereThatDoesntCloseSaysSo() {
+        assertEquals("You can't close the statue.", game.handle("close statue"));
+    }
+
+    @Test
+    void closeSomethingCarriedThatDoesntCloseSaysSo() {
+        game.handle("take kelp");
+        assertEquals("You can't close the kelp.", game.handle("close kelp"));
+    }
+
+    @Test
+    void closeSomethingNotHereSaysSo() {
+        assertEquals("There's no \"window\" here to close.", game.handle("Close Window"));
+    }
+
+    @Test
+    void closeWithoutANounAsksWhat() {
+        assertEquals("Close what?", game.handle("close"));
+    }
 }

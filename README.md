@@ -48,8 +48,9 @@ something in the dark hurts you on every swim. The intended route uses well unde
 | `look <direction>` | Peek that way without swimming, like `look north`. |
 | `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber or in your bag. |
 | `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
-| `use <item>` | Use something you're carrying, like `use key on door`, `use kelp` or `use lantern`. |
+| `use <item>` | Use something you're carrying, like `use key on door`, `use kelp` or `use lantern` (`use torch` works too). |
 | `open door` | Open a sealed door, if you carry its key (same as `use key`). |
+| `close <thing>` | Close something. Doors are best left open down here. |
 | `attack <creature>` | Hit a creature. It hits back if it's still standing. |
 | `inventory` (or `i`) | List what you're carrying (A–Z), your health, and your lantern's light. |
 | `journal` (or `j`) | Read the clues you've found. |
@@ -84,7 +85,7 @@ leaves your current game alone. Saves are written to a temporary file and then m
 place, so a failed save never breaks the old one. The `saves/` folder isn't committed.
 
 ## Tests
-382 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
+392 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
 folder > Run As > JUnit Test.
 
 ## Project structure

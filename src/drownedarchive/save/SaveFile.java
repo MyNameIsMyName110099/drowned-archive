@@ -25,7 +25,7 @@ import drownedarchive.command.CommandParser;
  * the file short, readable, and free of the game's internal details.
  *
  *   THE DROWNED ARCHIVE SAVE
- *   version 2
+ *   version 3
  *   north
  *   take trident
  *   ...
@@ -39,7 +39,7 @@ public class SaveFile {
     public static final String HEADER = "THE DROWNED ARCHIVE SAVE";
     // Replaying a save only makes sense on the same ruins, so bump this whenever the story
     // content changes. SaveVersionTest's content hash check is the reminder.
-    public static final int VERSION = 2;
+    public static final int VERSION = 3;
     public static final int MAX_COMMANDS = 10000;
     // Generous for MAX_COMMANDS full-length lines, small enough to never be a memory problem.
     static final int MAX_BYTES = (MAX_COMMANDS + 2) * (CommandParser.MAX_LENGTH * 4 + 2);
