@@ -23,6 +23,7 @@ import drownedarchive.command.Command;
 import drownedarchive.command.CommandParser;
 import drownedarchive.command.InvalidCommandException;
 import drownedarchive.command.Verb;
+import drownedarchive.item.Glowlantern;
 import drownedarchive.item.Item;
 import drownedarchive.item.Key;
 import drownedarchive.save.SaveException;
@@ -43,6 +44,9 @@ public class GameEngine {
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
+    private static final String DARKNESS_ENDING = "*** GAME OVER ***\n"
+            + "Lost in the darkness, you can no longer tell up from down. The Archive keeps you, "
+            + "as it kept everyone else.";
     static final int CONSOLE_WIDTH = 80;
 
     private static final String CANT_SAVE = "This game can't be saved.";
@@ -169,7 +173,40 @@ public class GameEngine {
             return "The way " + direction.get() + " is sealed shut. Maybe something you find could open it.";
         }
         player.moveTo(next.get());
-        return describe(next.get());
+        String arrived = describe(next.get());
+        if (!expedition.currentRuin().isDark()) {
+            return arrived;
+        }
+        return swimInTheDark().map(dark -> arrived + "\n" + dark).orElse(arrived);
+    }
+
+    /*
+     * A swim through a dark ruin burns lantern light, or hurts if there is none. Only a swim
+     * that got somewhere counts, so bumping into rock or looking around is free.
+     */
+    private Optional<String> swimInTheDark() {
+        Optional<Glowlantern> lantern = carriedLantern();
+        if (lantern.isPresent() && lantern.get().hasLight()) {
+            return lantern.get().burnOneSwim();
+        }
+        player.takeDamage(expedition.currentRuin().getDarknessDamage());
+        String text = "Something unseen in the dark tears at you. (Health: " + player.getHealth()
+                + "/" + player.getMaxHealth() + ")";
+        if (!player.isAlive()) {
+            outcome = Outcome.LOST;
+            LOG.info("Game lost: the darkness in {}", expedition.currentRuin().getName());
+            return Optional.of(text + "\n\n" + DARKNESS_ENDING);
+        }
+        return Optional.of(text);
+    }
+
+    private Optional<Glowlantern> carriedLantern() {
+        for (Item item : player.getInventory().items()) {
+            if (item instanceof Glowlantern) {
+                return Optional.of((Glowlantern) item);
+            }
+        }
+        return Optional.empty();
     }
 
     // "look north" peeks that way without swimming; "look mural" examines the mural.
@@ -271,7 +308,9 @@ public class GameEngine {
      * @return the text to show the player
      */
     private String inventory() {
-        String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth();
+        String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth()
+                + carriedLantern().map(lantern -> "\nLantern: " + Glowlantern.format(lantern.remaining())
+                        + " of light left").orElse("");
         if (player.getInventory().isEmpty()) {
             return "You aren't carrying anything.\n" + health;
         }

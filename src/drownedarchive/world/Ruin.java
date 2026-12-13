@@ -27,6 +27,8 @@ public class Ruin {
     private String chapterEnd;
     private String arrival;
     private String everyClueEnding;
+    // 0 means the ruin is lit.
+    private int darknessDamage;
 
     public Ruin(String name, int rows, int cols) {
         if (rows <= 0 || cols <= 0) {
@@ -104,6 +106,25 @@ public class Ruin {
 
     public Optional<String> getEveryClueEnding() {
         return Optional.ofNullable(everyClueEnding);
+    }
+
+    /* A dark ruin hurts every swim made without a lit lantern. */
+    public void setDarkness(int damagePerSwim) {
+        if (darknessDamage != 0) {
+            throw new IllegalStateException(name + " is already dark");
+        }
+        if (damagePerSwim <= 0) {
+            throw new IllegalArgumentException("Darkness in " + name + " needs positive damage, got " + damagePerSwim);
+        }
+        darknessDamage = damagePerSwim;
+    }
+
+    public boolean isDark() {
+        return darknessDamage > 0;
+    }
+
+    public int getDarknessDamage() {
+        return darknessDamage;
     }
 
     /* The bosses in this ruin that are still alive. A finished ruin has none. */
