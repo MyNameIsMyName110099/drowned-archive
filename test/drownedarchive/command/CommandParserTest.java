@@ -117,4 +117,30 @@ class CommandParserTest {
     void useKeepsTheWholeRestAsTheNoun() throws InvalidCommandException {
         assertEquals(new Command(Verb.USE, "key on door"), parser.parse("use the key on door"));
     }
+
+    // "examine " plus enough x's to make the whole command exactly this long.
+    private static String commandOfLength(int length) {
+        StringBuilder text = new StringBuilder("examine ");
+        while (text.length() < length) {
+            text.append('x');
+        }
+        return text.toString();
+    }
+
+    @Test
+    void commandOfExactlyMaxLengthIsAccepted() throws InvalidCommandException {
+        assertEquals(Verb.EXAMINE, parser.parse(commandOfLength(CommandParser.MAX_LENGTH)).getVerb());
+    }
+
+    @Test
+    void commandOneOverMaxLengthIsRejected() {
+        InvalidCommandException e = assertThrows(InvalidCommandException.class,
+                () -> parser.parse(commandOfLength(CommandParser.MAX_LENGTH + 1)));
+        assertTrue(e.getMessage().contains("too long"), e.getMessage());
+    }
+
+    @Test
+    void surroundingSpacesDontCountTowardTheLimit() throws InvalidCommandException {
+        assertEquals(Verb.EXAMINE, parser.parse("   " + commandOfLength(CommandParser.MAX_LENGTH) + "   ").getVerb());
+    }
 }

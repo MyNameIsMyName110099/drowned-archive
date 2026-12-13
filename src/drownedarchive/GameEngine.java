@@ -5,9 +5,11 @@ import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
@@ -21,8 +23,11 @@ import drownedarchive.command.Command;
 import drownedarchive.command.CommandParser;
 import drownedarchive.command.InvalidCommandException;
 import drownedarchive.command.Verb;
+import drownedarchive.item.Glowlantern;
 import drownedarchive.item.Item;
 import drownedarchive.item.Key;
+import drownedarchive.save.SaveException;
+import drownedarchive.save.SaveFile;
 import drownedarchive.world.Direction;
 import drownedarchive.world.Ruin;
 
@@ -39,22 +44,46 @@ public class GameEngine {
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
+    private static final String DARKNESS_ENDING = "*** GAME OVER ***\n"
+            + "Lost in the darkness, you can no longer tell up from down. The Archive keeps you, "
+            + "as it kept everyone else.";
     static final int CONSOLE_WIDTH = 80;
 
+    private static final String CANT_SAVE = "This game can't be saved.";
+    private static final String DAMAGED_SAVE = "The saved game is damaged and can't be loaded.";
+    // Commands about the session itself aren't part of a save. Everything else that parses is
+    // recorded, including look and inventory: replaying them is harmless and keeps the rule simple.
+    private static final Set<Verb> NOT_SAVED = EnumSet.of(Verb.SAVE, Verb.LOAD, Verb.HELP, Verb.QUIT);
+
     private final CommandParser parser = new CommandParser();
-    private final Expedition expedition;
-    private final Player player;
+    private final Supplier<List<Ruin>> world;
+    // Null when this game has nowhere to save (a single prebuilt ruin can't be rebuilt to load).
+    private final SaveFile saveFile;
+    // Both replaced together when a save is loaded.
+    private Expedition expedition;
+    private Player player;
     private Outcome outcome = Outcome.PLAYING;
 
-    /* A game of just one ruin, which is then also the last. */
+    /* A game of just one ruin, which is then also the last. It can't be saved. */
     public GameEngine(Ruin ruin) {
-        this(() -> Collections.singletonList(ruin));
+        this(() -> Collections.singletonList(ruin), null);
     }
 
     /* The supplier builds the ruins, so a supplier that makes new ones gives a fresh game. */
     public GameEngine(Supplier<List<Ruin>> world) {
-        this.expedition = new Expedition(Objects.requireNonNull(world, "world").get());
-        this.player = expedition.getPlayer();
+        this(world, null);
+    }
+
+    /* A game that saves to and loads from this file. The supplier must build fresh ruins. */
+    public GameEngine(Supplier<List<Ruin>> world, SaveFile saveFile) {
+        this.world = Objects.requireNonNull(world, "world");
+        this.saveFile = saveFile;
+        startExpedition(new Expedition(world.get()));
+    }
+
+    private void startExpedition(Expedition newExpedition) {
+        expedition = newExpedition;
+        player = newExpedition.getPlayer();
     }
 
     public String intro() {
@@ -105,6 +134,15 @@ public class GameEngine {
             LOG.info("Invalid command: {}", line);
             return e.getMessage();
         }
+        String reply = respond(command);
+        if (!NOT_SAVED.contains(command.getVerb())) {
+            // One line with single spaces: the parser reads it the same way, and it always fits on one save line.
+            expedition.record(line.trim().replaceAll("\\s+", " "));
+        }
+        return reply;
+    }
+
+    private String respond(Command command) {
         switch (command.getVerb()) {
             case SWIM:    return swim(command.getNoun());
             case LOOK:    return command.hasNoun() ? lookAt(command.getNoun()) : describe(player.getLocation());
@@ -115,6 +153,8 @@ public class GameEngine {
             case ATTACK:  return attack(command.getNoun());
             case INVENTORY: return inventory();
             case JOURNAL: return journal();
+            case SAVE:    return save();
+            case LOAD:    return load();
             case HELP:    return help();
             case QUIT:    return quit();
             // Only reachable if a new Verb is added without handling it here.
@@ -135,7 +175,47 @@ public class GameEngine {
             return "The way " + direction.get() + " is sealed shut. Maybe something you find could open it.";
         }
         player.moveTo(next.get());
-        return describe(next.get());
+        String arrived = describe(next.get());
+        if (!expedition.currentRuin().isDark()) {
+            return arrived;
+        }
+        return swimInTheDark().map(dark -> arrived + "\n" + dark).orElse(arrived);
+    }
+
+    /*
+     * A swim through a dark ruin burns lantern light, or hurts if there is none. Only a swim
+     * that got somewhere counts, so bumping into rock or looking around is free.
+     */
+    private Optional<String> swimInTheDark() {
+        Optional<Glowlantern> lantern = carriedLantern();
+        if (lantern.isPresent() && lantern.get().hasLight()) {
+            return lantern.get().burnOneSwim();
+        }
+        player.takeDamage(expedition.currentRuin().getDarknessDamage());
+        String text = "Something unseen in the dark tears at you. (Health: " + player.getHealth()
+                + "/" + player.getMaxHealth() + ")";
+        if (!player.isAlive()) {
+            outcome = Outcome.LOST;
+            LOG.info("Game lost: the darkness in {}", expedition.currentRuin().getName());
+            return Optional.of(text + "\n\n" + DARKNESS_ENDING);
+        }
+        return Optional.of(text);
+    }
+
+    private static String lanternStatus(Glowlantern lantern) {
+        if (!lantern.hasLight()) {
+            return "\nLantern: out of light";
+        }
+        return "\nLantern: " + Glowlantern.format(lantern.remaining()) + " of light left";
+    }
+
+    private Optional<Glowlantern> carriedLantern() {
+        for (Item item : player.getInventory().items()) {
+            if (item instanceof Glowlantern) {
+                return Optional.of((Glowlantern) item);
+            }
+        }
+        return Optional.empty();
     }
 
     // "look north" peeks that way without swimming; "look mural" examines the mural.
@@ -237,7 +317,8 @@ public class GameEngine {
      * @return the text to show the player
      */
     private String inventory() {
-        String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth();
+        String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth()
+                + carriedLantern().map(GameEngine::lanternStatus).orElse("");
         if (player.getInventory().isEmpty()) {
             return "You aren't carrying anything.\n" + health;
         }
@@ -266,6 +347,62 @@ public class GameEngine {
             text.append('\n').append(String.format("  %-" + usageWidth + "s   %s", verb.getUsage(), verb.getHelpText()));
         }
         return text.toString();
+    }
+
+    private String save() {
+        if (saveFile == null) {
+            return CANT_SAVE;
+        }
+        try {
+            saveFile.write(expedition.history());
+            LOG.info("Saved {} commands", expedition.history().size());
+            return "Your dive is saved. Type 'load' to come back to this moment.";
+        } catch (SaveException e) {
+            LOG.warn("Could not save the game", e);
+            return e.getMessage();
+        }
+    }
+
+    /*
+     * Replays the saved commands on freshly built ruins, and only switches to that game if
+     * the whole save replays cleanly. A damaged save leaves the current game as it was.
+     */
+    private String load() {
+        if (saveFile == null) {
+            return CANT_SAVE;
+        }
+        try {
+            GameEngine replay = replay(saveFile.read());
+            startExpedition(replay.expedition);
+            LOG.info("Loaded {} commands", expedition.history().size());
+            return "You return to where you saved.\n\n" + describe(player.getLocation());
+        } catch (SaveException e) {
+            LOG.warn("Could not load the saved game", e);
+            return e.getMessage();
+        }
+    }
+
+    // A real save only holds commands that were played, so anything else means it was changed.
+    private GameEngine replay(List<String> commands) throws SaveException {
+        GameEngine replay = new GameEngine(world, null);
+        for (String line : commands) {
+            if (!replay.isRunning() || !isSavedCommand(line)) {
+                throw new SaveException(DAMAGED_SAVE);
+            }
+            replay.handle(line);
+        }
+        if (!replay.isRunning()) {
+            throw new SaveException(DAMAGED_SAVE);
+        }
+        return replay;
+    }
+
+    private boolean isSavedCommand(String line) {
+        try {
+            return !NOT_SAVED.contains(parser.parse(line).getVerb());
+        } catch (InvalidCommandException e) {
+            return false;
+        }
     }
 
     private String quit() {

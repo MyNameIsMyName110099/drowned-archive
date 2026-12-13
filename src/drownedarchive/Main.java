@@ -4,11 +4,14 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintStream;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.util.function.Supplier;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import drownedarchive.save.SaveFile;
 import drownedarchive.world.RuinLibrary;
 
 /* Starts the game in the console. */
@@ -18,6 +21,7 @@ public class Main {
     static final int EXIT_SUCCESS = 0;
     static final int EXIT_INPUT_ERROR = 1;
     static final int EXIT_UNEXPECTED_ERROR = 2;
+    static final Path SAVE_PATH = Paths.get("saves", "drowned-archive.sav");
 
     public static void main(String[] args) {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
@@ -25,9 +29,9 @@ public class Main {
         System.exit(play(Main::newGame, in, System.out, System.err));
     }
 
-    /* The real game: every ruin, built fresh. */
+    /* The real game: every ruin, built fresh, saving next to where the game is run. */
     static GameEngine newGame() {
-        return new GameEngine(RuinLibrary::campaign);
+        return new GameEngine(RuinLibrary::campaign, new SaveFile(SAVE_PATH));
     }
 
     /*

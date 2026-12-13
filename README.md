@@ -17,7 +17,9 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 - [x] Turn-based combat, a corrupted boss at the end of each ruin, and the mastermind,
       Ysolde, whose ward only breaks for the right artifact
 - [x] Endings: the final win, a better ending for finding every clue, and death
-- [ ] Save system
+- [x] Save system (`save` and `load`)
+- [x] A time-based event: the glowlantern's light runs out as you swim through the dark
+      final ruin
 
 ## The story
 Each ruin ends with a boss. Beating it shows how that chapter ends and takes you down into
@@ -25,6 +27,18 @@ the next ruin, rested (back to full health) and carrying everything you found. S
 artifacts are hidden across the three ruins; each one adds a clue to your journal, and the
 clues slowly reveal who is behind the corruption. Find all six before the final fight for
 the better ending.
+
+The last ruin, the Drowned Archive, is pitch dark. At its gate you find a glowlantern
+with 3 hours of light. Every swim takes 10 minutes of dive time (a `java.time.Duration`,
+not the real clock), and the lantern warns you at half and at a quarter. Once it goes out,
+something in the dark hurts you on every swim. The intended route uses well under half.
+
+## Hints (no spoilers)
+- Examine everything. Most clues are in the walls, not on the floor.
+- Before a boss, make sure you're carrying your strongest weapon and some healing.
+- `look north` (or any direction) is free: it never uses lantern light.
+- A boss that seems impossible to hurt probably needs something from elsewhere in its ruin.
+- Save before a big fight. If you lose, start the game again and type `load`.
 
 ## How to play
 | Command | What it does |
@@ -34,11 +48,13 @@ the better ending.
 | `look <direction>` | Peek that way without swimming, like `look north`. |
 | `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber or in your bag. |
 | `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
-| `use <item>` | Use something you're carrying, like `use key on door` or `use kelp`. |
+| `use <item>` | Use something you're carrying, like `use key on door`, `use kelp` or `use lantern`. |
 | `open door` | Open a sealed door, if you carry its key (same as `use key`). |
 | `attack <creature>` | Hit a creature. It hits back if it's still standing. |
-| `inventory` (or `i`) | List what you're carrying (A–Z) and your health. |
+| `inventory` (or `i`) | List what you're carrying (A–Z), your health, and your lantern's light. |
 | `journal` (or `j`) | Read the clues you've found. |
+| `save` | Save your dive to `saves/drowned-archive.sav`. |
+| `load` (or `restore`) | Go back to where you last saved. |
 | `help` | List the commands. |
 | `quit` | Leave the game. |
 
@@ -59,9 +75,17 @@ are in `src/log4j2.xml`). It records when a session starts and ends, commands th
 and errors with their stack traces. Nothing is logged to the console, so the game text
 stays clean. The `logs/` folder isn't committed.
 
+## Saving
+A save is a short text file holding the commands you typed. The game has no randomness, so
+`load` plays those commands again on freshly built ruins and ends up in exactly the same
+place. It checks the file first (header, version, size and every line) and only switches
+over if the whole save replays cleanly; a damaged or out-of-date save gives a message and
+leaves your current game alone. Saves are written to a temporary file and then moved into
+place, so a failed save never breaks the old one. The `saves/` folder isn't committed.
+
 ## Tests
-The tests use JUnit 5 (included with Eclipse). In Eclipse, right-click the `test` folder >
-Run As > JUnit Test.
+382 JUnit 5 tests (JUnit is included with Eclipse). In Eclipse, right-click the `test`
+folder > Run As > JUnit Test.
 
 ## Project structure
 ```
@@ -75,7 +99,8 @@ src/drownedarchive/
   world/                the map (Direction, Ruin with its Chamber inner class, NameSet, RuinLibrary)
   character/            Combatant, the Player (with its Inventory inner class), Journal, creatures
                         (SeaCreature, CorruptedWarrior, and Mastermind for the final boss)
-  item/                 Item and its kinds: Artifact, Weapon, HealingKelp, Key
+  item/                 Item and its kinds: Artifact, Weapon, HealingKelp, Key, Glowlantern
+  save/                 SaveFile (reads and writes the save) and SaveException
 src/log4j2.xml          logging settings
 lib/                    Log4j 2 jars
 test/drownedarchive/    JUnit tests, same layout as src

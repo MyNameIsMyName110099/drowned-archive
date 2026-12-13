@@ -345,4 +345,14 @@ class RuinTest {
         assertThrows(IllegalStateException.class, () -> ruin.setEveryClueEnding("Again."));
         assertThrows(IllegalArgumentException.class, () -> new Ruin("Other", 1, 1).setEveryClueEnding(" "));
     }
+
+    @Test
+    void darknessIsOptionalPositiveAndSetOnce() {
+        assertFalse(ruin.isDark());
+        ruin.setDarkness(2);
+        assertTrue(ruin.isDark());
+        assertEquals(2, ruin.getDarknessDamage());
+        assertThrows(IllegalStateException.class, () -> ruin.setDarkness(3));
+        assertThrows(IllegalArgumentException.class, () -> new Ruin("Other", 1, 1).setDarkness(0));
+    }
 }

@@ -1,5 +1,6 @@
 package drownedarchive.world;
 
+import java.time.Duration;
 import java.util.Arrays;
 import java.util.List;
 
@@ -7,6 +8,7 @@ import drownedarchive.character.CorruptedWarrior;
 import drownedarchive.character.Mastermind;
 import drownedarchive.character.SeaCreature;
 import drownedarchive.item.Artifact;
+import drownedarchive.item.Glowlantern;
 import drownedarchive.item.HealingKelp;
 import drownedarchive.item.Key;
 import drownedarchive.item.Weapon;
@@ -50,6 +52,14 @@ public final class RuinLibrary {
     static final int SILVERWEED_HEALING = 8;
     static final int YSOLDE_HEALTH = 30;
     static final int YSOLDE_DAMAGE = 4;
+
+    // The archive is dark. The glowlantern holds 3h of light and each swim takes 10 minutes:
+    // 18 swims. The intended route needs 5 and exploring every chamber about 10, so it only runs
+    // out for a player who is lost. After that every swim costs 2 health.
+    // CampaignTest checks the intended route never sees a warning.
+    static final Duration LANTERN_LIGHT = Duration.ofHours(3);
+    static final Duration LANTERN_PER_SWIM = Duration.ofMinutes(10);
+    static final int DARKNESS_DAMAGE = 2;
 
     private static final String VAULT_SEAL = "coral-gate-vault";
     private static final String BRONZE_SEAL = "library-bronze-door";
@@ -311,8 +321,9 @@ public final class RuinLibrary {
         Ruin ruin = new Ruin("The Drowned Archive", 3, 3);
         ruin.setArrival("You let the current pull you down the shaft. It goes on far longer than "
                 + "it should, until the walls fall away and you drift into a vast, silent hall. No "
-                + "fish, no kelp, no light but your own. This is the Drowned Archive, the deepest "
-                + "place your people ever built.");
+                + "fish, no kelp. Your lantern gutters and dies in the cold, dead water. This is the "
+                + "Drowned Archive, the deepest place your people ever built, and it is pitch dark.");
+        ruin.setDarkness(DARKNESS_DAMAGE);
 
         Ruin.Chamber gate = ruin.addChamber(2, 1, "Archive Gate",
                 "Two stone doors lie flat on the floor, blown outward from inside. Beyond them, black "
@@ -323,6 +334,10 @@ public final class RuinLibrary {
                 + "stone, and the pieces were carried away.", "door", "seal marks");
         gate.addFeature("veins",
                 "The veins are warm. Something at the end of them is alive.", "vein");
+        gate.addItem(new Glowlantern(new NameSet("glowlantern", "lantern", "glow lantern"),
+                "An archivist's lantern of glowing coral, still faintly lit. It burns slowly, but it "
+                + "won't burn forever. Every swim through the dark uses some of its light.",
+                LANTERN_LIGHT, LANTERN_PER_SWIM));
 
         Ruin.Chamber gallery = ruin.addChamber(2, 0, "Silent Gallery",
                 "A long gallery of portraits carved in stone: every First Archivist, side by side. "

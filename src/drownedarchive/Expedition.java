@@ -24,6 +24,8 @@ public class Expedition {
     private final Player player;
     // Counted once up front: artifacts leave their chambers when taken, so a live count would shrink.
     private final int totalClues;
+    // Every command that changed or read the game, in order: replaying them rebuilds it.
+    private final List<String> history = new ArrayList<>();
     private int current;
 
     public Expedition(List<Ruin> ruins) {
@@ -47,6 +49,14 @@ public class Expedition {
 
     public boolean isFinalRuin() {
         return current == ruins.size() - 1;
+    }
+
+    public void record(String command) {
+        history.add(Objects.requireNonNull(command, "command"));
+    }
+
+    public List<String> history() {
+        return Collections.unmodifiableList(history);
     }
 
     /* Every artifact in every ruin: finding them all earns the better ending. */
