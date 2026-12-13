@@ -199,6 +199,14 @@ class GameEngineSaveTest {
     }
 
     @Test
+    void commandWithALineBreakInsideStillSavesAndLoads() {
+        play(game, "north", "take\ntrident", "save");
+        GameEngine later = newGame();
+        later.handle("load");
+        assertTrue(later.handle("inventory").contains("guard's trident"));
+    }
+
+    @Test
     void savingIsLogged() throws IOException {
         String log = TestLog.writtenDuring(() -> game.handle("save"));
         assertTrue(log.contains("Saved"), log);

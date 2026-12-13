@@ -130,6 +130,14 @@ class GameEngineLanternTest {
     }
 
     @Test
+    void inventorySaysWhenTheLanternIsOut() {
+        game.handle("take lantern");
+        game.handle("east");
+        game.handle("west");
+        assertTrue(game.handle("inventory").contains("Lantern: out of light"));
+    }
+
+    @Test
     void inventoryWithoutALanternSaysNothingAboutLight() {
         assertFalse(game.handle("inventory").contains("Lantern"));
     }

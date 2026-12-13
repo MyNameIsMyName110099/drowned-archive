@@ -14,6 +14,9 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
+import org.apache.logging.log4j.LogManager;
+import org.apache.logging.log4j.Logger;
+
 import drownedarchive.command.CommandParser;
 
 /*
@@ -22,7 +25,7 @@ import drownedarchive.command.CommandParser;
  * the file short, readable, and free of the game's internal details.
  *
  *   THE DROWNED ARCHIVE SAVE
- *   version 1
+ *   version 2
  *   north
  *   take trident
  *   ...
@@ -31,9 +34,11 @@ import drownedarchive.command.CommandParser;
  * turns any problem into a SaveException with a message for the player, never a crash.
  */
 public class SaveFile {
+    private static final Logger LOG = LogManager.getLogger(SaveFile.class);
+
     public static final String HEADER = "THE DROWNED ARCHIVE SAVE";
     // Replaying a save only makes sense on the same ruins, so bump this whenever the story
-    // content changes. RuinLibraryTest's content fingerprint check is the reminder.
+    // content changes. SaveVersionTest's content hash check is the reminder.
     public static final int VERSION = 2;
     public static final int MAX_COMMANDS = 10000;
     // Generous for MAX_COMMANDS full-length lines, small enough to never be a memory problem.
@@ -53,6 +58,10 @@ public class SaveFile {
      * halfway (disk full, game closed) leaves the old save as it was.
      */
     public void write(List<String> commands) throws SaveException {
+        // Checked before touching the file: a save that couldn't be loaded must not replace one that can.
+        if (commands.size() > MAX_COMMANDS) {
+            throw new SaveException("This dive is too long to save (over " + MAX_COMMANDS + " commands).");
+        }
         List<String> lines = new ArrayList<>();
         lines.add(HEADER);
         lines.add(VERSION_PREFIX + VERSION);
@@ -134,8 +143,9 @@ public class SaveFile {
     private static void deleteQuietly(Path temp) {
         try {
             Files.deleteIfExists(temp);
-        } catch (IOException ignored) {
-            // The temp file is harmless and is overwritten by the next save.
+        } catch (IOException e) {
+            // Harmless: the next save overwrites the temp file. Logged so it isn't invisible.
+            LOG.warn("Couldn't remove the temporary save file {}", temp, e);
         }
     }
 }

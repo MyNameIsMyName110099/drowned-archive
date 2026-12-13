@@ -135,7 +135,8 @@ public class GameEngine {
         }
         String reply = respond(command);
         if (!NOT_SAVED.contains(command.getVerb())) {
-            expedition.record(line.trim());
+            // One line with single spaces: the parser reads it the same way, and it always fits on one save line.
+            expedition.record(line.trim().replaceAll("\\s+", " "));
         }
         return reply;
     }
@@ -198,6 +199,13 @@ public class GameEngine {
             return Optional.of(text + "\n\n" + DARKNESS_ENDING);
         }
         return Optional.of(text);
+    }
+
+    private static String lanternStatus(Glowlantern lantern) {
+        if (!lantern.hasLight()) {
+            return "\nLantern: out of light";
+        }
+        return "\nLantern: " + Glowlantern.format(lantern.remaining()) + " of light left";
     }
 
     private Optional<Glowlantern> carriedLantern() {
@@ -309,8 +317,7 @@ public class GameEngine {
      */
     private String inventory() {
         String health = "Health: " + player.getHealth() + "/" + player.getMaxHealth()
-                + carriedLantern().map(lantern -> "\nLantern: " + Glowlantern.format(lantern.remaining())
-                        + " of light left").orElse("");
+                + carriedLantern().map(GameEngine::lanternStatus).orElse("");
         if (player.getInventory().isEmpty()) {
             return "You aren't carrying anything.\n" + health;
         }

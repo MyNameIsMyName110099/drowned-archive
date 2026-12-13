@@ -155,6 +155,15 @@ class SaveFileTest {
     }
 
     @Test
+    void tooManyCommandsRefusedAndOldSaveKept() throws SaveException {
+        saveFile().write(Arrays.asList("north"));
+        List<String> tooMany = Collections.nCopies(SaveFile.MAX_COMMANDS + 1, "look");
+        SaveException e = assertThrows(SaveException.class, () -> saveFile().write(tooMany));
+        assertTrue(e.getMessage().contains("too long"), e.getMessage());
+        assertEquals(Arrays.asList("north"), saveFile().read());
+    }
+
+    @Test
     void overlongLineRejected() throws IOException {
         writeRaw(SaveFile.HEADER, "version " + SaveFile.VERSION, repeat('x', CommandParser.MAX_LENGTH + 1));
         SaveException e = assertThrows(SaveException.class, () -> saveFile().read());
