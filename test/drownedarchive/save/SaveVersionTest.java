@@ -19,8 +19,8 @@ import org.junit.jupiter.api.Test;
  */
 class SaveVersionTest {
 
-    private static final int VERSION_FOR_THIS_CONTENT = 2;
-    private static final String CONTENT_HASH = "2cd66f114787b28e698ea94805fdc3a0e4cf79e0c75618990d549f9b146b76f8";
+    private static final int VERSION_FOR_THIS_CONTENT = 3;
+    private static final String CONTENT_HASH = "fdcf90e60fcee6d52b4f37d0c3f1fe8d152f8c441641c8753e722afadc919439";
 
     // Line endings are ignored, so a checkout on Windows and on macOS hash the same.
     private static String contentHash() throws IOException, NoSuchAlgorithmException {

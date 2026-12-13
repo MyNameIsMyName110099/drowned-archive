@@ -345,4 +345,11 @@ class CampaignTest {
         fightCarefully(game, "ysolde", RuinLibrary.YSOLDE_DAMAGE);
         assertEquals(Outcome.WON, game.getOutcome());
     }
+
+    @Test
+    void torchIsAnotherNameForTheGlowlantern() {
+        GameEngine game = playToTheArchive();
+        assertTrue(game.handle("take torch").contains("glowlantern"));
+        assertTrue(game.handle("Use Torch").contains("of light left"));
+    }
 }
