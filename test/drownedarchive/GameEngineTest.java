@@ -181,4 +181,25 @@ class GameEngineTest {
         String log = TestLog.writtenDuring(() -> game.handle("look"));
         assertEquals("", log);
     }
+
+    @Test
+    void lookNorthNamesNeighbour() {
+        assertEquals("To the north: Hall.", game.handle("look north"));
+    }
+
+    @Test
+    void lookTowardRockSaysSolidRock() {
+        assertEquals("To the west: solid rock.", game.handle("look w"));
+    }
+
+    @Test
+    void lookDirectionDoesNotMove() {
+        game.handle("look north");
+        assertTrue(game.handle("look").contains("== Gate =="));
+    }
+
+    @Test
+    void lookAtAFeatureStillWorks() {
+        assertEquals("A stone guard.", game.handle("look at the statue"));
+    }
 }

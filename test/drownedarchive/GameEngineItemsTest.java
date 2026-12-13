@@ -193,4 +193,45 @@ class GameEngineItemsTest {
         assertTrue(game.handle("use key").contains("nothing here"));
         assertTrue(game.handle("inventory").contains("shell key"));
     }
+
+    @Test
+    void lookTowardSealedDoorSaysSealed() {
+        game.handle("north");
+        game.handle("east");
+        assertEquals("To the east: a sealed door.", game.handle("look east"));
+    }
+
+    @Test
+    void openDoorWithKeyUnseals() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        assertTrue(game.handle("open door").contains("opens"));
+        assertTrue(game.handle("east").contains("== Inner =="));
+        assertFalse(game.handle("inventory").contains("shell key"));
+    }
+
+    @Test
+    void openDoorWithoutKeySaysSealed() {
+        game.handle("north");
+        game.handle("east");
+        assertTrue(game.handle("open door").contains("sealed"));
+        assertTrue(game.handle("east").contains("sealed"));
+    }
+
+    @Test
+    void openSomethingThatIsntADoorKeepsTheKey() {
+        game.handle("take key");
+        game.handle("north");
+        game.handle("east");
+        assertEquals("You can't open the chest.", game.handle("open chest"));
+        assertTrue(game.handle("inventory").contains("shell key"));
+    }
+
+    @Test
+    void openNothingHereSaysSo() {
+        game.handle("take key");
+        assertEquals("There's nothing here to open.", game.handle("open chest"));
+        assertTrue(game.handle("inventory").contains("shell key"));
+    }
 }

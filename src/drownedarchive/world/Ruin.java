@@ -24,6 +24,9 @@ public class Ruin {
     private final String name;
     private final Chamber[][] chambers;
     private Chamber start;
+    private String chapterEnd;
+    private String arrival;
+    private String everyClueEnding;
 
     public Ruin(String name, int rows, int cols) {
         if (rows <= 0 || cols <= 0) {
@@ -65,6 +68,53 @@ public class Ruin {
             throw new IllegalStateException(name + " has no starting chamber");
         }
         return start;
+    }
+
+    /* What the game says once this ruin's boss falls. For the last ruin, this is the ending. */
+    public void setChapterEnd(String text) {
+        if (chapterEnd != null) {
+            throw new IllegalStateException(name + " already has a chapter end");
+        }
+        chapterEnd = requireText(text, "chapter end for " + name);
+    }
+
+    public Optional<String> getChapterEnd() {
+        return Optional.ofNullable(chapterEnd);
+    }
+
+    /* What the game says as the player arrives from the ruin before. The first ruin has the intro instead. */
+    public void setArrival(String text) {
+        if (arrival != null) {
+            throw new IllegalStateException(name + " already has an arrival");
+        }
+        arrival = requireText(text, "arrival for " + name);
+    }
+
+    public Optional<String> getArrival() {
+        return Optional.ofNullable(arrival);
+    }
+
+    /* Added after the last ruin's chapter end for a player who found every artifact. */
+    public void setEveryClueEnding(String text) {
+        if (everyClueEnding != null) {
+            throw new IllegalStateException(name + " already has an every-clue ending");
+        }
+        everyClueEnding = requireText(text, "every-clue ending for " + name);
+    }
+
+    public Optional<String> getEveryClueEnding() {
+        return Optional.ofNullable(everyClueEnding);
+    }
+
+    /* The bosses in this ruin that are still alive. A finished ruin has none. */
+    public List<Creature> guardians() {
+        List<Creature> found = new ArrayList<>();
+        for (Chamber chamber : allChambers()) {
+            if (chamber.creature().isPresent() && chamber.creature().get().isRuinGuardian()) {
+                found.add(chamber.creature().get());
+            }
+        }
+        return Collections.unmodifiableList(found);
     }
 
     /* Every chamber in the ruin, row by row. Handy for checking the map is complete. */
@@ -234,6 +284,14 @@ public class Ruin {
 
         public boolean isSealed(Direction direction) {
             return seals.containsKey(direction);
+        }
+
+        public boolean hasSeal(String sealId) {
+            return seals.containsValue(sealId);
+        }
+
+        public boolean hasAnySeal() {
+            return !seals.isEmpty();
         }
 
         /* Opens the seal with this id, if there is one here, and says which way it was. */

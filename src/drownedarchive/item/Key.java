@@ -19,6 +19,11 @@ public class Key extends Item {
         this.sealId = sealId;
     }
 
+    /* True if this chamber has the door this key opens. */
+    public boolean fits(Ruin.Chamber here) {
+        return here.hasSeal(sealId);
+    }
+
     @Override
     public String use(Player player, Ruin.Chamber here) {
         Optional<Direction> opened = here.unseal(sealId);

@@ -4,8 +4,11 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.PrintStream;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 import org.apache.logging.log4j.LogManager;
@@ -19,6 +22,7 @@ import drownedarchive.command.CommandParser;
 import drownedarchive.command.InvalidCommandException;
 import drownedarchive.command.Verb;
 import drownedarchive.item.Item;
+import drownedarchive.item.Key;
 import drownedarchive.world.Direction;
 import drownedarchive.world.Ruin;
 
@@ -32,29 +36,31 @@ public class GameEngine {
 
     private static final String PROMPT = "> ";
     private static final String GOODBYE = "You swim back toward the surface. The answers will have to wait.";
-    private static final String WIN_ENDING = "*** CHAPTER ONE COMPLETE ***\n"
-            + "The black veins in the coral fade as you swim back through the ruin. The corruption "
-            + "came from somewhere deeper, and now you know where to look.\n"
-            + "To be continued...";
     private static final String LOSE_ENDING = "*** GAME OVER ***\n"
             + "Your strength gives out, and the ruins pull you down into the dark. Your people "
             + "will never learn what killed them.";
     static final int CONSOLE_WIDTH = 80;
 
     private final CommandParser parser = new CommandParser();
-    private final Ruin ruin;
+    private final Expedition expedition;
     private final Player player;
     private Outcome outcome = Outcome.PLAYING;
 
+    /* A game of just one ruin, which is then also the last. */
     public GameEngine(Ruin ruin) {
-        this.ruin = ruin;
-        this.player = new Player(ruin.getStart());
+        this(() -> Collections.singletonList(ruin));
+    }
+
+    /* The supplier builds the ruins, so a supplier that makes new ones gives a fresh game. */
+    public GameEngine(Supplier<List<Ruin>> world) {
+        this.expedition = new Expedition(Objects.requireNonNull(world, "world").get());
+        this.player = expedition.getPlayer();
     }
 
     public String intro() {
         return "THE DROWNED ARCHIVE\n\n"
                 + "Your people are dying, and no one can say why. As the city's archaeologist, you "
-                + "have come to the ruins of " + ruin.getName() + " to search for answers.\n"
+                + "have come to the ruins of " + expedition.currentRuin().getName() + " to search for answers.\n"
                 + "(Type 'help' at any time to see what you can do.)\n\n"
                 + describe(player.getLocation());
     }
@@ -101,10 +107,11 @@ public class GameEngine {
         }
         switch (command.getVerb()) {
             case SWIM:    return swim(command.getNoun());
-            case LOOK:    return command.hasNoun() ? examine(command.getNoun()) : describe(player.getLocation());
+            case LOOK:    return command.hasNoun() ? lookAt(command.getNoun()) : describe(player.getLocation());
             case EXAMINE: return examine(command.getNoun());
             case TAKE:    return take(command.getNoun());
             case USE:     return use(command.getNoun());
+            case OPEN:    return open(command.getNoun());
             case ATTACK:  return attack(command.getNoun());
             case INVENTORY: return inventory();
             case JOURNAL: return journal();
@@ -129,6 +136,42 @@ public class GameEngine {
         }
         player.moveTo(next.get());
         return describe(next.get());
+    }
+
+    // "look north" peeks that way without swimming; "look mural" examines the mural.
+    private String lookAt(String thing) {
+        Optional<Direction> direction = Direction.fromWord(thing);
+        if (!direction.isPresent()) {
+            return examine(thing);
+        }
+        Ruin.Chamber here = player.getLocation();
+        String view;
+        if (here.isSealed(direction.get())) {
+            view = "a sealed door";
+        } else {
+            view = here.neighbour(direction.get()).map(Ruin.Chamber::getTitle).orElse("solid rock");
+        }
+        return "To the " + direction.get() + ": " + view + ".";
+    }
+
+    /*
+     * "open door" is another way to say "use key": it finds a carried key that fits a door
+     * here. Only doors open, so "open chest" can't use up a key by accident.
+     */
+    private String open(String thing) {
+        Ruin.Chamber here = player.getLocation();
+        if (!here.hasAnySeal()) {
+            return "There's nothing here to open.";
+        }
+        if (!thing.matches(".*\\bdoor\\b.*")) {
+            return "You can't open the " + thing + ".";
+        }
+        for (Item item : player.getInventory().items()) {
+            if (item instanceof Key && ((Key) item).fits(here)) {
+                return item.use(player, here);
+            }
+        }
+        return "It's sealed tight. You'll need the right key.";
     }
 
     // Things in the room come before things in your bag, the same order you'd look.
@@ -231,8 +274,9 @@ public class GameEngine {
     }
 
     /*
-     * One round of a fight: you hit first, and the creature hits back only if it's still
-     * alive. Beating the ruin's guardian wins; running out of health loses.
+     * One round of a fight: you swing first (a ward can make the blow pass through), and the
+     * creature hits back only if it's still alive. A guardian's fall ends its ruin: on to the
+     * next one, or the win in the last. Running out of health loses.
      */
     private String attack(String target) {
         Ruin.Chamber here = player.getLocation();
@@ -241,16 +285,20 @@ public class GameEngine {
             return "There's no \"" + target + "\" here to attack.";
         }
         Creature creature = found.get();
-        player.attack(creature);
-        StringBuilder text = new StringBuilder("You strike the ").append(creature.getName())
-                .append(" for ").append(player.attackDamage()).append('.');
+        StringBuilder text = new StringBuilder();
+        Optional<String> ward = creature.wardAgainst(player);
+        if (ward.isPresent()) {
+            text.append(ward.get());
+        } else {
+            player.attack(creature);
+            text.append("You strike the ").append(creature.getName())
+                    .append(" for ").append(player.attackDamage()).append('.');
+        }
         if (!creature.isAlive()) {
             here.removeCreature();
             text.append('\n').append(creature.defeatText());
             if (creature.isRuinGuardian()) {
-                outcome = Outcome.WON;
-                LOG.info("Game won: defeated {} in {}", creature.getName(), ruin.getName());
-                text.append("\n\n").append(WIN_ENDING);
+                text.append("\n\n").append(finishRuin(creature));
             }
             return text.toString();
         }
@@ -262,10 +310,36 @@ public class GameEngine {
                 .append('/').append(player.getMaxHealth()).append(')');
         if (!player.isAlive()) {
             outcome = Outcome.LOST;
-            LOG.info("Game lost: killed by {} in {}", creature.getName(), ruin.getName());
+            LOG.info("Game lost: killed by {} in {}", creature.getName(), expedition.currentRuin().getName());
             text.append("\n\n").append(LOSE_ENDING);
         }
         return text.toString();
+    }
+
+    /*
+     * The ruin's boss has fallen: show how the chapter ends, then either win (last ruin) or
+     * take the player down into the next ruin.
+     */
+    private String finishRuin(Creature guardian) {
+        Ruin finished = expedition.currentRuin();
+        // Expedition refuses a ruin with a boss and no chapter end, so this is always there.
+        String chapterEnd = finished.getChapterEnd().get();
+        if (expedition.isFinalRuin()) {
+            outcome = Outcome.WON;
+            LOG.info("Game won: defeated {} in {}", guardian.getName(), finished.getName());
+            boolean everyClue = expedition.totalClues() > 0
+                    && player.getJournal().entries().size() >= expedition.totalClues();
+            if (everyClue && finished.getEveryClueEnding().isPresent()) {
+                return chapterEnd + "\n\n" + finished.getEveryClueEnding().get();
+            }
+            return chapterEnd;
+        }
+        expedition.advance();
+        Ruin next = expedition.currentRuin();
+        LOG.info("Finished {}; moved on to {}", finished.getName(), next.getName());
+        StringBuilder text = new StringBuilder(chapterEnd).append("\n\n");
+        next.getArrival().ifPresent(arrival -> text.append(arrival).append("\n\n"));
+        return text.append(describe(player.getLocation())).toString();
     }
 
     private String describe(Ruin.Chamber chamber) {
@@ -279,7 +353,7 @@ public class GameEngine {
             text.append("You see: ").append(joinWords(chamber.items())).append(".\n");
         }
         if (chamber.creature().isPresent()) {
-            text.append("Danger: a ").append(chamber.creature().get().getName()).append(" is here!\n");
+            text.append("Danger: the ").append(chamber.creature().get().getName()).append(" is here!\n");
         }
         text.append("Exits: ").append(exitList(chamber)).append('.');
         return text.toString();

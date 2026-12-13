@@ -38,6 +38,14 @@ class CommandParserTest {
         assertEquals(new Command(Verb.SWIM, "north"), parser.parse("North"));
     }
 
+    // "Move South", "Look North" and "Open Door" are the example commands in the assignment.
+    @Test
+    void assignmentExampleCommandsParse() throws InvalidCommandException {
+        assertEquals(new Command(Verb.SWIM, "south"), parser.parse("Move South"));
+        assertEquals(new Command(Verb.LOOK, "north"), parser.parse("Look North"));
+        assertEquals(new Command(Verb.OPEN, "door"), parser.parse("Open Door"));
+    }
+
     @Test
     void multiWordNounKept() throws InvalidCommandException {
         assertEquals(new Command(Verb.EXAMINE, "broken statue"), parser.parse("examine broken statue"));

@@ -22,7 +22,12 @@ public class Main {
     public static void main(String[] args) {
         BufferedReader in = new BufferedReader(new InputStreamReader(System.in));
         // Exiting only after play() returns: System.exit inside a catch would skip its finally.
-        System.exit(play(() -> new GameEngine(RuinLibrary.coralGate()), in, System.out, System.err));
+        System.exit(play(Main::newGame, in, System.out, System.err));
+    }
+
+    /* The real game: every ruin, built fresh. */
+    static GameEngine newGame() {
+        return new GameEngine(RuinLibrary::campaign);
     }
 
     /*

@@ -9,23 +9,33 @@ to explore, with murals, tablets and relics that slowly reveal the story.
 ## Current progress
 - [x] Verb-noun command parser (`swim north`, `look at the mural`, `examine tablet`)
 - [x] `help` command and friendly messages for commands the game doesn't understand
-- [x] First ruin, **The Coral Gate**: 8 chambers on a 2D array map
-- [x] Swimming between chambers, looking around and examining things
+- [x] Three ruins, each a 2D array map: **The Coral Gate** (8 chambers), **The Sunken
+      Library** (7) and **The Drowned Archive** (7)
+- [x] Swimming between chambers, looking around (`look north`) and examining things
 - [x] Items and inventory (`take`, `use`), artifacts and a journal
-- [x] A sealed vault door that opens with a key
-- [x] Turn-based combat with a corrupted eel and the corrupted warrior boss
-- [x] Win ending (end of chapter one) and lose ending (death)
-- [ ] More ruins, the mastermind and the final reveal
+- [x] Sealed doors that open with a key (`use key` or `open door`)
+- [x] Turn-based combat, a corrupted boss at the end of each ruin, and the mastermind,
+      Ysolde, whose ward only breaks for the right artifact
+- [x] Endings: the final win, a better ending for finding every clue, and death
 - [ ] Save system
+
+## The story
+Each ruin ends with a boss. Beating it shows how that chapter ends and takes you down into
+the next ruin, rested (back to full health) and carrying everything you found. Six
+artifacts are hidden across the three ruins; each one adds a clue to your journal, and the
+clues slowly reveal who is behind the corruption. Find all six before the final fight for
+the better ending.
 
 ## How to play
 | Command | What it does |
 |---|---|
 | `swim <direction>` | Swim north, south, east or west. Just `n`, `s`, `e`, `w` works too. |
 | `look` | Describe the chamber you're in. |
+| `look <direction>` | Peek that way without swimming, like `look north`. |
 | `look <thing>` / `examine <thing>` | Take a closer look at something in the chamber or in your bag. |
 | `take <item>` | Pick something up. A creature won't let you take things from its chamber. |
 | `use <item>` | Use something you're carrying, like `use key on door` or `use kelp`. |
+| `open door` | Open a sealed door, if you carry its key (same as `use key`). |
 | `attack <creature>` | Hit a creature. It hits back if it's still standing. |
 | `inventory` (or `i`) | List what you're carrying (A–Z) and your health. |
 | `journal` (or `j`) | Read the clues you've found. |
@@ -58,11 +68,13 @@ Run As > JUnit Test.
 src/drownedarchive/
   Main.java             starts the game; top-level error handling (try-catch-finally)
   GameEngine.java       game loop; turns each command into what happens next
+  Expedition.java       the run through the ruins: which ruin you're in, moving on to the next
   TextWrap.java         wraps long text to fit the console
   command/              the verb-noun parser (Verb, Command, CommandParser)
   Outcome.java          playing, won, lost or quit
   world/                the map (Direction, Ruin with its Chamber inner class, NameSet, RuinLibrary)
   character/            Combatant, the Player (with its Inventory inner class), Journal, creatures
+                        (SeaCreature, CorruptedWarrior, and Mastermind for the final boss)
   item/                 Item and its kinds: Artifact, Weapon, HealingKelp, Key
 src/log4j2.xml          logging settings
 lib/                    Log4j 2 jars
@@ -70,14 +82,18 @@ test/drownedarchive/    JUnit tests, same layout as src
 ```
 
 All of the story text for the ruins lives in `world/RuinLibrary.java`, along with the
-combat numbers (damage, health, healing) for that ruin.
+combat numbers (damage, health, healing) for each ruin. When the game starts, `Expedition`
+checks that the ruins can actually be finished (every ruin has one boss and an ending, the
+mastermind's ward breaker exists), so a mistake in the story data shows up straight away.
 
 Items sort two ways: `Item` implements `Comparable` (A–Z by name, used by `inventory`), and
 `Item.BY_WEAPON_DAMAGE` is a `Comparator` the player uses to pick their strongest weapon. The
 comments in `item/Item.java` explain the difference.
 
-Damage is fixed rather than random, so a fight is a puzzle: find the trident and the
-healing kelp before taking on the boss. `world` and `character` refer to each other
+Damage is fixed rather than random, so a fight is a puzzle: find the right weapon and some
+healing before taking on the boss. The fights are balanced so the intended route wins, and
+so a player who wasted their healing can still finish (there's no way back up to an earlier
+ruin). `CampaignTest` plays all three ruins to check this. `world` and `character` refer to each other
 (a chamber holds a creature, the player stands in a chamber); that's intentional.
 
 Code sticks to Java 8 features to match the course textbook.

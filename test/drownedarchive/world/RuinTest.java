@@ -12,6 +12,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import drownedarchive.character.CorruptedWarrior;
 import drownedarchive.character.SeaCreature;
 import drownedarchive.item.Key;
 
@@ -298,5 +299,50 @@ class RuinTest {
         gate.sealExit(Direction.EAST, "shell");
         assertEquals(Optional.of(Direction.EAST), gate.unseal("shell"));
         assertFalse(gate.isSealed(Direction.EAST));
+    }
+
+    @Test
+    void chapterEndIsMissingUntilSet() {
+        assertFalse(ruin.getChapterEnd().isPresent());
+        ruin.setChapterEnd("The ruin falls quiet.");
+        assertEquals(Optional.of("The ruin falls quiet."), ruin.getChapterEnd());
+    }
+
+    @Test
+    void arrivalIsOptional() {
+        assertFalse(ruin.getArrival().isPresent());
+        ruin.setArrival("You swim down into the dark.");
+        assertEquals(Optional.of("You swim down into the dark."), ruin.getArrival());
+    }
+
+    @Test
+    void blankStoryTextRejected() {
+        assertThrows(IllegalArgumentException.class, () -> ruin.setChapterEnd("  "));
+        assertThrows(IllegalArgumentException.class, () -> ruin.setArrival(null));
+    }
+
+    @Test
+    void storyTextCanOnlyBeSetOnce() {
+        ruin.setChapterEnd("Once.");
+        ruin.setArrival("Once.");
+        assertThrows(IllegalStateException.class, () -> ruin.setChapterEnd("Twice."));
+        assertThrows(IllegalStateException.class, () -> ruin.setArrival("Twice."));
+    }
+
+    @Test
+    void guardianIsFoundAnywhereInTheRuin() {
+        assertTrue(ruin.guardians().isEmpty());
+        CorruptedWarrior warrior = new CorruptedWarrior(new NameSet("warrior"), "A warrior.", 8, 5, "Her last words.");
+        yard.setCreature(warrior);
+        assertEquals(Arrays.asList(warrior), ruin.guardians());
+    }
+
+    @Test
+    void everyClueEndingIsOptionalAndSetOnce() {
+        assertFalse(ruin.getEveryClueEnding().isPresent());
+        ruin.setEveryClueEnding("You found it all.");
+        assertEquals(Optional.of("You found it all."), ruin.getEveryClueEnding());
+        assertThrows(IllegalStateException.class, () -> ruin.setEveryClueEnding("Again."));
+        assertThrows(IllegalArgumentException.class, () -> new Ruin("Other", 1, 1).setEveryClueEnding(" "));
     }
 }

@@ -61,6 +61,23 @@ class MainTest {
                 new PrintStream(out, true), new PrintStream(err, true));
     }
 
+    // The real game plays every ruin: beating the Coral Gate's warrior leads down the stair.
+    @Test
+    void newGamePlaysTheFullCampaign() {
+        GameEngine game = Main.newGame();
+        assertTrue(game.intro().contains("The Coral Gate"));
+        String[] coralGate = {
+            "north", "take trident", "east", "take shell key", "west", "north",
+            "attack eel", "attack eel", "east", "use key", "east",
+            "attack warrior", "attack warrior", "attack warrior",
+        };
+        for (String command : coralGate) {
+            game.handle(command);
+        }
+        String lastBlow = game.handle("attack warrior");
+        assertTrue(lastBlow.contains("Foot of the Stair"), lastBlow);
+    }
+
     private int playBrokenRuin(Reader reader) {
         return Main.play(() -> {
             throw new IllegalStateException("broken ruin");
