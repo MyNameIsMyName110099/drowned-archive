@@ -29,6 +29,9 @@ public class CommandParser {
         if (input == null || input.trim().isEmpty()) {
             throw new InvalidCommandException("Type a command, or 'help' to see what you can do.");
         }
+        if (input.trim().length() > MAX_LENGTH) {
+            throw new InvalidCommandException("That's too long for a command. Try something shorter.");
+        }
         List<String> words = new ArrayList<>();
         for (String word : input.trim().toLowerCase(Locale.ROOT).split("\\s+")) {
             words.add(withoutTrailingPunctuation(word));
