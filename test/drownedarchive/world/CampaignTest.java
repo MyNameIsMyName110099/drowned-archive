@@ -190,13 +190,40 @@ class CampaignTest {
         return game;
     }
 
-    // The Drowned Archive up to Ysolde: the broken seal, silverweed, the hammerhead and its portrait.
+    // The Drowned Archive up to Ysolde: the lantern, the broken seal, silverweed, the hammerhead and its portrait.
     static final String[] ARCHIVE_TO_YSOLDE = {
-        "east", "take broken seal",
+        "take lantern", "east", "take broken seal",
         "north", "take silverweed",
         "west", "attack hammerhead", "attack hammerhead", "take portrait",
         "north", "west",
     };
+
+    @Test
+    void onlyTheArchiveIsDark() {
+        assertFalse(campaign.get(0).isDark());
+        assertFalse(campaign.get(1).isDark());
+        assertTrue(campaign.get(2).isDark());
+    }
+
+    @Test
+    void intendedRouteFinishesWithLightLeft() {
+        GameEngine game = playToTheArchive();
+        StringBuilder replies = new StringBuilder();
+        for (String command : ARCHIVE_TO_YSOLDE) {
+            replies.append(game.handle(command)).append('\n');
+        }
+        assertFalse(replies.toString().contains("dims"), replies.toString());
+        assertFalse(replies.toString().contains("goes out"), replies.toString());
+        assertFalse(replies.toString().contains("tears at you"), replies.toString());
+        assertTrue(game.handle("inventory").contains("of light left"));
+    }
+
+    @Test
+    void theArchiveHurtsWithoutTheLantern() {
+        GameEngine game = playToTheArchive();
+        String reply = game.handle("east");
+        assertTrue(reply.contains("tears at you"), reply);
+    }
 
     @Test
     void campaignHasThreeRuinsInOrder() {
@@ -238,7 +265,7 @@ class CampaignTest {
     @Test
     void missingAClueGivesTheNormalEnding() {
         GameEngine game = playToTheArchive();
-        String[] skipTheShark = {"east", "take broken seal", "north", "take silverweed", "west", "north", "west"};
+        String[] skipTheShark = {"take lantern", "east", "take broken seal", "north", "take silverweed", "west", "north", "west"};
         for (String command : skipTheShark) {
             game.handle(command);
         }
@@ -251,7 +278,7 @@ class CampaignTest {
     @Test
     void ysoldeIsUnbeatableWithoutTheBrokenSeal() {
         GameEngine game = playToTheArchive();
-        String[] noSeal = {"north", "east", "take silverweed", "west", "north", "west"};
+        String[] noSeal = {"take lantern", "north", "east", "take silverweed", "west", "north", "west"};
         for (String command : noSeal) {
             game.handle(command);
         }
@@ -263,7 +290,7 @@ class CampaignTest {
     @Test
     void afterTheHammerheadYsoldeNeedsTheSilverweed() {
         GameEngine game = playToTheArchive();
-        String[] noHealing = {"east", "take broken seal", "west", "north",
+        String[] noHealing = {"take lantern", "east", "take broken seal", "west", "north",
             "attack hammerhead", "attack hammerhead", "north", "west"};
         for (String command : noHealing) {
             game.handle(command);
@@ -308,7 +335,7 @@ class CampaignTest {
         fightCarefully(game, "captain", RuinLibrary.CAPTAIN_DAMAGE);
         assertTrue(game.handle("look").contains("== Archive Gate =="), "lost to the captain");
         String[] archiveEatingSilverweedEarly = {
-            "north", "east", "take silverweed", "south", "take broken seal",
+            "take lantern", "north", "east", "take silverweed", "south", "take broken seal",
             "west", "north", "attack hammerhead", "attack hammerhead", "use silverweed",
             "north", "west",
         };

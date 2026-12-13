@@ -4,12 +4,16 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
 import java.time.Duration;
+import java.util.Collections;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import drownedarchive.item.Glowlantern;
+import drownedarchive.save.SaveFile;
 import drownedarchive.world.NameSet;
 import drownedarchive.world.Ruin;
 
@@ -111,6 +115,18 @@ class GameEngineLanternTest {
     void inventoryShowsTheLightLeft() {
         game.handle("take lantern");
         assertTrue(game.handle("inventory").contains("Lantern: 0h 20m of light left"));
+    }
+
+    @Test
+    void loadRestoresTheLightUsed(@TempDir Path folder) {
+        SaveFile saveFile = new SaveFile(folder.resolve("test.sav"));
+        GameEngine saved = new GameEngine(() -> Collections.singletonList(darkRuin(true)), saveFile);
+        saved.handle("take lantern");
+        saved.handle("east");
+        saved.handle("save");
+        GameEngine later = new GameEngine(() -> Collections.singletonList(darkRuin(true)), saveFile);
+        later.handle("load");
+        assertTrue(later.handle("inventory").contains("Lantern: 0h 10m of light left"));
     }
 
     @Test

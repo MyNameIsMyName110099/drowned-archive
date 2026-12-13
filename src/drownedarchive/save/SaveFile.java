@@ -34,7 +34,7 @@ public class SaveFile {
     public static final String HEADER = "THE DROWNED ARCHIVE SAVE";
     // Replaying a save only makes sense on the same ruins, so bump this whenever the story
     // content changes. RuinLibraryTest's content fingerprint check is the reminder.
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
     public static final int MAX_COMMANDS = 10000;
     // Generous for MAX_COMMANDS full-length lines, small enough to never be a memory problem.
     static final int MAX_BYTES = (MAX_COMMANDS + 2) * (CommandParser.MAX_LENGTH * 4 + 2);
