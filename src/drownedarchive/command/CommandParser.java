@@ -17,6 +17,10 @@ import drownedarchive.world.Direction;
  */
 public class CommandParser {
 
+    // Longest command the game accepts. Real commands are far shorter; the limit keeps every
+    // command that gets saved short enough to be read back from the save file.
+    public static final int MAX_LENGTH = 200;
+
     // Little words people type that don't change the meaning ("look AT THE mural").
     private static final Set<String> FILLER_WORDS =
             Collections.unmodifiableSet(new HashSet<>(Arrays.asList("at", "the", "a", "an", "to", "into")));
